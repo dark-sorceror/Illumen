@@ -2,9 +2,11 @@
 layers close one at a time."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from tests.node_ts import needs_node, run_ts
+from tests.test_landing_motion import REDUCE, rules
 
 CHAT = "components/landing/appChat.ts"
 LAYERS = "components/landing/layers.ts"
@@ -199,3 +201,228 @@ def test_the_overview_counts_what_is_gone_now_not_what_the_summary_dropped():
     src = (Path(__file__).resolve().parent.parent / "frontend/src/components/landing/AppAside.tsx").read_text()
     assert "{forgotten.length} gone" in src
     assert "2 gone" not in src
+
+
+APP_FILES = ("AppDrawing.tsx", "AppTurns.tsx", "AppParts.tsx", "AppAside.tsx")
+
+
+def test_the_app_s_buttons_press_and_lead_nowhere_without_a_notice():
+    landing = SRC / "components" / "landing"
+    for name in APP_FILES:
+        text = (landing / name).read_text()
+        # No notice pops up from the window: nothing in it calls the toast.
+        assert "./Toast" not in text and "useToast" not in text, name
+        assert "say(" not in text and "say={" not in text, name
+    # The ones that lead nowhere are still buttons, and show a press.
+    sidebar = (landing / "AppParts.tsx").read_text()
+    row = sidebar[sidebar.index("const row = "):sidebar.index("return (", sidebar.index("const row = "))]
+    assert '<button type="button"' in row and "onClick" not in row
+    drawing = (landing / "AppDrawing.tsx").read_text()
+    model = drawing[drawing.rindex("<button", 0, drawing.index("Opus 5.5<span")):drawing.index("Opus 5.5<span")]
+    assert 'type="button"' in model and "onClick" not in model
+    css = (landing / "AppDrawing.module.css").read_text()
+    assert '.app button:not(.send, [aria-disabled="true"]):active {\n  background: var(--fill-2);' in css
+
+
+PLACE = "components/landing/chatPlace.ts"
+
+
+@needs_node
+def test_the_chat_knows_the_reader_is_at_its_end_or_on_the_message_at_the_top():
+    got = run_ts(PLACE, """
+      const blocks = [{ top: 8, height: 100 }, { top: 130, height: 200 }, { top: 352, height: 80 }];
+      const full = 452, height = 200;
+      return [
+        m.placeOf({ top: full - height, height, full }, blocks),
+        m.placeOf({ top: full - height - m.NEAR_END, height, full }, blocks),
+        m.placeOf({ top: full - height - m.NEAR_END - 1, height, full }, blocks),
+        m.placeOf({ top: 180, height, full }, blocks),
+        m.placeOf({ top: 340, height: 100, full }, blocks),
+        m.placeOf({ top: 0, height, full }, blocks),
+        // A message that isn't shown is never the one at the top.
+        m.placeOf({ top: 120, height, full }, [{ top: 8, height: 100 }, { top: 125, height: 0 }, ...blocks.slice(1)]),
+      ];""")
+    assert got[0] == {"end": True} and got[1] == {"end": True}
+    assert got[2] == {"end": False, "index": 1, "below": 0, "into": 0.565}
+    # Partway into the second message: a quarter of it is above the view.
+    assert got[3] == {"end": False, "index": 1, "below": 0, "into": 0.25}
+    # In the gap above the third: it starts 12px below the view's top.
+    assert got[4] == {"end": False, "index": 2, "below": 12, "into": 0}
+    assert got[5] == {"end": False, "index": 0, "below": 8, "into": 0}
+    assert got[6] == {"end": False, "index": 2, "below": 10, "into": 0}
+
+
+@needs_node
+def test_after_the_chat_rewraps_the_same_message_is_back_at_the_top_or_the_end_stays_the_end():
+    got = run_ts(PLACE, """
+      // The same chat in a narrower column: every message taller, so each
+      // starts further down.
+      const lay = (heights) => {
+        let top = 8;
+        return heights.map((height) => { const b = { top, height }; top += height + 22; return b; });
+      };
+      const wide = lay([60, 180, 90, 240, 120]);
+      const narrow = lay([84, 230, 126, 300, 160]);
+      const fullOf = (bs) => bs[bs.length - 1].top + bs[bs.length - 1].height + 20;
+      const height = 300;
+      const out = [];
+      for (const top of [0, 150, 300, 410]) {
+        const place = m.placeOf({ top, height, full: fullOf(wide) }, wide);
+        const back = m.scrollFor(place, { height, full: fullOf(narrow) }, narrow[place.index]);
+        const again = m.placeOf({ top: back, height, full: fullOf(narrow) }, narrow);
+        // And back to the wide column, as the panel closes.
+        const home = m.scrollFor(again, { height, full: fullOf(wide) }, wide[again.index]);
+        out.push([place, again, home, top]);
+      }
+      const end = m.placeOf({ top: fullOf(wide) - height, height, full: fullOf(wide) }, wide);
+      out.push(m.scrollFor(end, { height, full: fullOf(narrow) }, null) === fullOf(narrow) - height);
+      out.push(m.scrollFor({ end: false, index: 9, below: 0, into: 0 }, { height, full: fullOf(narrow) }, null));
+      out.push(m.scrollFor({ end: false, index: 0, below: 40, into: 0 }, { height, full: 900 }, { top: 8, height: 50 }));
+      out.push(m.scrollFor({ end: false, index: 0, below: 0, into: 0.5 }, { height, full: 900 }, { top: 800, height: 400 }));
+      return out;""")
+    for place, again, home, top in got[:4]:
+        assert again["index"] == place["index"] and abs(again["below"] - place["below"]) < 1e-9
+        assert abs(again["into"] - place["into"]) < 1e-9
+        assert abs(home - top) < 1e-9
+    assert got[4] is True
+    # A message that's gone leaves the scroll alone; the scroll stays in range.
+    assert got[5:] == [None, 0, 600]
+
+
+def test_the_chat_keeps_its_place_across_drawer_input_and_content_resizing():
+    landing = SRC / "components" / "landing"
+    hook = (landing / "useChatPlace.ts").read_text()
+    assert "connectChatViewport(scroller, keeper.current)" in hook
+    hook = (landing / "chatViewport.ts").read_text()
+    assert "observer?.observe(scroller);" in hook and "observer?.observe(col);" in hook
+    # Every layout change restores the saved intent. It must not first
+    # remeasure a formerly pinned bottom as a newly stale middle position.
+    watch = hook[hook.index("const layout ="):hook.index("const onScroll")]
+    assert "position.resize(view(), block)" in watch
+    assert "remember();" not in watch
+    assert "setTo = scroller.scrollTop;" in hook
+    assert "createChatGlide({" in hook
+    assert 'addEventListener("wheel", onWheel' in hook
+    assert 'addEventListener("touchmove", onTouch' in hook
+    assert 'addEventListener("keydown", onKey' in hook
+    drawing = (landing / "AppDrawing.tsx").read_text()
+    bottom = drawing[drawing.index("function toBottom("):drawing.index("function openIsland")]
+    assert "!force && !place.canFollow()" in bottom
+    assert "place.toEnd();" in bottom
+    assert "scrollTo(" not in drawing and "scrollTop =" not in drawing
+    assert "toBottom(false)" in drawing
+    assert "place.toElement(seam, 60, seamAutomatic.current);" in drawing
+    aside = drawing[drawing.index("function openAside"):drawing.index("function showSeam")]
+    assert "toBottom" not in aside and "scroll" not in aside
+    css = (landing / "AppDrawing.module.css").read_text()
+    assert "grid-template-columns: 216px minmax(0, 1fr) var(--aside, 0px);" in css
+    assert ".asideOpen {\n  --aside: 360px;" in css
+    assert "overflow-anchor: none;" in css
+
+
+def _declared(sheet: list[tuple[str, str, str]], selector: str, media: str = "") -> dict[str, str]:
+    """What the rules for exactly `selector` declare, outside any @media
+    (or, given `media`, inside the ones that name it)."""
+    out: dict[str, str] = {}
+    for at, sel, decls in sheet:
+        if sel == selector and (media in at if media else not at):
+            out.update((n, v.strip()) for n, v in re.findall(r"([\w-]+)\s*:\s*([^;]+)", decls))
+    return out
+
+
+def test_a_press_on_the_composer_puts_you_in_its_field_with_a_caret_and_nothing_typed_lands():
+    landing = SRC / "components" / "landing"
+    drawing = (landing / "AppDrawing.tsx").read_text()
+    # Anywhere on the composer but its buttons, a press focuses the field
+    # and scrolls nothing; the field itself takes the press as any field does.
+    form = drawing[drawing.index("<form"):drawing.index(">", drawing.index("<form"))]
+    assert "onSubmit={sendOff}" in form and "onMouseDown={intoField}" in form
+    into = drawing[drawing.index("function intoField"):]
+    into = into[:into.index("\n  }\n")]
+    assert 'e.target === field || e.target.closest("button")' in into
+    assert into.index("e.preventDefault();") < into.index("field.focus({ preventScroll: true });")
+    assert "fieldRef.current?.focus({ preventScroll: true });" in drawing
+    assert "fieldRef.current?.focus();" not in drawing
+    # The caret is drawn beside the field, and only read by eyes.
+    start = drawing.index("<textarea")
+    assert 'readOnly' in drawing[start:drawing.index("/>", start)]
+    after = drawing[drawing.index("/>", start):drawing.index("</div>", start)]
+    assert '<span className={styles.caret} aria-hidden="true" />' in after
+    # Send stays a submit button. An explicitly reviewed preset can run the
+    # local scripted example; form submission never leaves the page.
+    label = 'aria-label={readyBrief ? "Run scripted task with selected context" : "Send"}'
+    send = drawing[drawing.rindex("<button", 0, drawing.index(label)):drawing.index(label)]
+    assert 'type="submit"' in send
+    assert 'aria-disabled={!readyBrief || undefined}' in drawing
+    assert "function sendOff(e: FormEvent<HTMLFormElement>) {\n    e.preventDefault();\n    if (readyBrief) actOnBrief({ run: true });\n  }" in drawing
+
+    sheet = rules((landing / "AppDrawing.module.css").read_text())
+
+    def declared(selector: str, media: str = "") -> dict[str, str]:
+        return _declared(sheet, selector, media)
+
+    assert declared(".composer")["cursor"] == "text"
+    field = declared(".field")
+    assert field["cursor"] == "text" and field["caret-color"] == "transparent"
+    caret = declared(".caret")
+    assert caret["opacity"] == "0" and caret["pointer-events"] == "none" and caret["position"] == "absolute"
+    on = declared(".field:focus:placeholder-shown + .caret")
+    assert on["opacity"] == "1" and on["animation"].startswith("caret ") and "infinite" in on["animation"]
+    assert declared(".field:focus:placeholder-shown + .caret", REDUCE) == {"animation": "none"}
+    # Nothing over or around the field turns presses away.
+    for selector in (".foot", ".cwrap", ".composer", ".fieldBox", ".field", ".cRow", ".send"):
+        assert declared(selector).get("pointer-events", "auto") != "none", selector
+    assert "not-allowed" not in declared('.send[aria-disabled="true"]:not(.press)').get("cursor", "")
+
+
+@needs_node
+def test_pausing_preserves_every_unplayed_beat_and_its_remaining_delay():
+    got = run_ts(PLAY, """
+      const beats=m.appScript();
+      const last=beats.findIndex(b => b.phase === "workingA");
+      const elapsed=beats[last].at+125;
+      const remaining=m.remainingBeats(beats,last,elapsed);
+      return {
+        original:beats, joined:[...beats.slice(0,last+1),...remaining.map(r=>r.beat)],
+        first:remaining[0], expected:Math.max(0,beats[last+1].at-elapsed),
+        afterEnd:m.remainingBeats(beats,beats.length-1,beats.at(-1).at),
+      };
+    """)
+    assert got["joined"] == got["original"]
+    assert got["first"]["delay"] == got["expected"]
+    assert got["first"]["beat"].get("phase") != "done"
+    assert got["afterEnd"] == []
+
+
+@needs_node
+def test_resume_keeps_unplayed_events_with_equal_timestamps():
+    got = run_ts(PLAY, """
+      const beats=[{at:0,phase:"pre"},{at:20,typed:1},{at:20,press:"send"},{at:50,phase:"done"}];
+      return m.remainingBeats(beats,1,25);
+    """)
+    assert got == [
+        {"beat": {"at": 20, "press": "send"}, "index": 2, "delay": 0},
+        {"beat": {"at": 50, "phase": "done"}, "index": 3, "delay": 25},
+    ]
+
+
+def test_focusing_or_clicking_the_chat_area_never_skips_playback():
+    drawing = (SRC / "components" / "landing" / "AppDrawing.tsx").read_text()
+    assert "onPointerDownCapture" not in drawing
+    assert "onFocusCapture" not in drawing
+    into = drawing[drawing.index("function intoField"):]
+    into = into[:into.index("\n  }\n")]
+    assert "skip(" not in into
+    action = drawing[drawing.index("function actOnBrief"):]
+    action = action[:action.index("\n  }\n")]
+    assert "skip(" not in action
+    assert "pausePlayback();" in action
+
+
+@needs_node
+def test_personalized_task_waits_for_complete_agent_turn_boundaries():
+    got = run_ts(PLAY, "return Object.fromEntries(m.APP_TIMELINE.map(b=>[b.phase,m.agentBusyAt(b.phase)]));")
+    for phase in ("summarising", "sentA", "workingA", "replyingA", "sentB", "workingB", "replyingB"):
+        assert got[phase] is True
+    for phase in ("pre", "summarised", "repliedA", "revealing", "puttingBack", "typingB", "done"):
+        assert got[phase] is False

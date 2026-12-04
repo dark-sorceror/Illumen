@@ -117,6 +117,11 @@ export const APP_TIMELINE: { phase: Phase; ms: number; per?: "letter" | "step" |
 /** How long a button is drawn pressed: send, and Put back. */
 export const PRESS_MS = 180;
 
+/** A queued task may take over only after the current agent turn is complete. */
+export function agentBusyAt(phase: Phase): boolean {
+  return ["summarising", "sentA", "workingA", "replyingA", "sentB", "workingB", "replyingB"].includes(phase);
+}
+
 /** One moment of the play: what changes then. */
 export type Beat = {
   at: number;
@@ -132,6 +137,13 @@ export type Beat = {
   /** The seam opens and lights. */
   reveal?: true;
 };
+
+/** Resume every remaining beat from the paused playhead, including beats
+ * sharing a timestamp. A pause neither finishes nor restarts the story. */
+export function remainingBeats(beats: readonly Beat[], lastPlayed: number, elapsed: number) {
+  return beats.flatMap((beat, index) => index > lastPlayed
+    ? [{ beat, index, delay: Math.max(0, beat.at - elapsed) }] : []);
+}
 
 /** Whether the play is at `at` or past it. */
 export function reached(phase: Phase, at: Phase): boolean {

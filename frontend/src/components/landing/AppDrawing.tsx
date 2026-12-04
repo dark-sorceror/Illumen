@@ -3,7 +3,7 @@
 import {
   type CSSProperties,
   type FormEvent,
-  type PointerEvent as ReactPointerEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -11,6 +11,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -27,6 +28,7 @@ import {
 import { closeLayer, type Layer, openLayer, topLayer } from "./layers";
 import {
   appScript,
+  agentBusyAt,
   type Beat,
   draftAt,
   type Phase,
@@ -34,23 +36,30 @@ import {
   playedBack,
   reached,
   ringFor,
+  remainingBeats,
   TURNS,
 } from "./appPlay";
 import { reducedMotion } from "./motion";
-import { useToast } from "./Toast";
 import TryRow from "./TryRow";
+import { useChatPlace } from "./useChatPlace";
 import { useInView } from "./useInView";
 import styles from "./AppDrawing.module.css";
+import { briefFor, currentRun, changeBrief, initialBrief, type BriefAction } from "./taskBrief";
+import TaskTurns from "./TaskTurns";
+import ContextSuggestion from "./ContextSuggestion";
+import { useAutoBriefSend } from "./useAutoBriefSend";
+import { useEventCallback } from "./useEventCallback";
+import { useDocumentVisible } from "./useDocumentVisible";
 
 // The hero's window, the illumen app: one made-up chat, "Flaky upload test",
 // as Claude Code summarises it. It plays once: the summary drops two things
 // you typed, Claude Code makes the fix you'd told it not to, illumen shows
 // what was dropped and puts it back, and "Undo that." gets the right fix.
-// Everything in it answers: the sidebar and pills say what they do, the
-// ring opens its island, the seam shows the two things you typed that are
-// gone (and puts them back), the newest turn's +16.7k opens what it was made
-// of, and the Context panel slides in beside the chat. The composer takes a
-// click like the app's, but only the play types into it.
+// The ring opens its island, the seam shows the two things you typed that
+// are gone (and puts them back), the newest turn's +16.7k opens what it was
+// made of, and the Context panel slides in beside the chat. The rest of its
+// buttons press and lead nowhere, since only this one chat is here. The
+// composer takes a click like the app's, but only the play types into it.
 
 export type { AsideTab };
 
@@ -74,6 +83,8 @@ const GONE_TEXT = Object.fromEntries(GONE.map((g) => [g.id, g.text])) as Record<
 >;
 // The phases the play spends on the seam: it stays in view, not the end.
 const AT_SEAM: Phase[] = ["revealing", "puttingBack", "typingB"];
+const PLAYBACK = appScript();
+const GONE_IDS = GONE.map(message => message.id);
 
 const GLOW_MS = 1800;
 
@@ -109,17 +120,22 @@ export default function AppDrawing({
   /** Called when the chat starts or stops playing, for the window bar's Skip / Replay. */
   onPlayingChange?: (playing: boolean) => void;
 }) {
-  const say = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const seamRef = useRef<HTMLDivElement>(null);
+  const seamAutomatic = useRef(false);
   const seamBtnRef = useRef<HTMLButtonElement>(null);
   const islandRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLButtonElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const deltaRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const fieldSize = useRef({ value: "", width: 0, height: 0 });
+  const autoPaused = useRef(false);
   const putRefs = useRef<Partial<Record<GoneId, HTMLButtonElement | null>>>({});
+  // The Context panel narrows the chat as it slides in, and widens it as it
+  // goes: the reader stays at the end, or on the message they were reading.
+  const place = useChatPlace(scrollRef);
 
   // The open layers, newest last (state draws them; the ref is the same
   // stack for handlers that run before the next render), and each opener's
@@ -153,6 +169,9 @@ export default function AppDrawing({
     onPlaying.current = onPlayingChange;
   });
   const seen = useInView(rootRef, { threshold: 0.35 });
+  const documentVisible = useDocumentVisible();
+  const awake = useInView(rootRef);
+  const active = awake && !hidden && documentVisible;
 
   const [tab, setTab] = useState<AsideTab>("overview");
   // The play opens the seam, so the finished chat has it open.
@@ -162,6 +181,12 @@ export default function AppDrawing({
   // What you put back yourself: it waits in the composer, since nothing
   // sends here. What the play put back follows the phase.
   const [queued, setQueued] = useState<GoneId[]>([]);
+  const [brief, setBrief] = useState(initialBrief);
+  const [takenOver, setTakenOver] = useState(false);
+  const [responding, setResponding] = useState<string | null>(null);
+  const sentBriefs = useRef(new Set<string>());
+  const [paused, setPaused] = useState(false);
+  const playback = useRef({ elapsed: 0, runningSince: null as number | null, lastPlayed: -1, paused: false });
   const [glow, setGlow] = useState(false);
   const [follow, setFollow] = useState(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -202,12 +227,9 @@ export default function AppDrawing({
     layersRef.current.find((l) => l.id === id)?.opener ?? null;
   const isOpen = (id: LayerId) => layers.some((l) => l.id === id);
 
-  function toBottom() {
-    const s = scrollRef.current;
-    s?.scrollTo({
-      top: s.scrollHeight,
-      behavior: reducedMotion() ? "auto" : "smooth",
-    });
+  function toBottom(force = true) {
+    if (!force && !place.canFollow()) return;
+    place.toEnd();
   }
 
   // A layer is hidden until the render that opens it commits, so focus
@@ -239,19 +261,29 @@ export default function AppDrawing({
     close("island", false);
     close("peek", false);
     setTab(next);
+    if (next === "task") {
+      pausePlayback();
+      setBrief(previous => changeBrief(previous, { activate: true }));
+    }
     open("aside", opener);
   }
 
-  function showSeam() {
+  function showSeam(automatic = false) {
     close("island", false);
     close("peek", false);
     setSeamOpen(true);
+    if (automatic && !place.canFollow()) return;
+    seamAutomatic.current = automatic;
     setFlash((n) => n + 1);
     setFlashing(true);
   }
 
   /** Jumps to the chat's end, if it's still playing (or waiting to). */
   function skip() {
+    if (takenOver) { setResponding(null); setFollow(n => n + 1); return; }
+    playback.current.paused = false;
+    playback.current.runningSince = null;
+    setPaused(false);
     if (phaseRef.current === "done") return;
     started.current = true;
     timers.current.forEach(clearTimeout);
@@ -267,6 +299,8 @@ export default function AppDrawing({
 
   /** Plays from before the summary; what you added is taken out. */
   function replay() {
+    autoPaused.current = false;
+    place.toEnd();
     started.current = true;
     timers.current.forEach(clearTimeout);
     timers.current.clear();
@@ -276,6 +310,12 @@ export default function AppDrawing({
     setGlow(false);
     setFlashing(false);
     setQueued([]);
+    setBrief(initialBrief());
+    setTakenOver(false);
+    setResponding(null);
+    sentBriefs.current.clear();
+    playback.current = { elapsed: 0, runningSince: null, lastPlayed: -1, paused: false };
+    setPaused(false);
     setTyped(0);
     setWords(0);
     setPress(null);
@@ -290,7 +330,47 @@ export default function AppDrawing({
     setSeamOpen(false);
     setStep(0);
     setPhase("pre");
-    for (const beat of appScript()) later(() => play(beat), beat.at);
+    schedulePlayback();
+  }
+
+  function schedulePlayback() {
+    const cursor = playback.current;
+    cursor.runningSince = performance.now();
+    cursor.paused = false;
+    setPaused(false);
+    const remaining = remainingBeats(PLAYBACK, cursor.lastPlayed, cursor.elapsed);
+    let next = 0;
+    const scheduleNext = () => {
+      const item = remaining[next++];
+      if (!item) { cursor.runningSince = null; return; }
+      if (cursor.paused) return;
+      const elapsed = cursor.elapsed + performance.now() - (cursor.runningSince ?? performance.now());
+      later(() => { cursor.lastPlayed = item.index; play(item.beat); scheduleNext(); }, Math.max(0, item.beat.at - elapsed));
+    };
+    scheduleNext();
+  }
+
+  function pausePlayback(automatic = false) {
+    if (!automatic) autoPaused.current = false;
+    if (takenOver) return;
+    if (phaseRef.current === "done" || playback.current.paused) return;
+    started.current = true;
+    const cursor = playback.current;
+    if (cursor.runningSince !== null) cursor.elapsed += performance.now() - cursor.runningSince;
+    cursor.runningSince = null;
+    cursor.paused = true;
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+    setPaused(true);
+  }
+
+  function resumePlayback(keepDraft = false) {
+    if (takenOver) return;
+    if (!playback.current.paused) return;
+    if (!keepDraft) setBrief(previous => ({ ...previous, active: false }));
+    setAnimated(!reducedMotion());
+    if (playback.current.lastPlayed < 0) setSeamOpen(false);
+    schedulePlayback();
   }
 
   /** One beat of the play: what changes at that moment. */
@@ -299,7 +379,7 @@ export default function AppDrawing({
     if (beat.step !== undefined) setStep(beat.step);
     if (beat.words !== undefined) setWords(beat.words);
     if (beat.press !== undefined) setPress(beat.press);
-    if (beat.reveal) showSeam();
+    if (beat.reveal) showSeam(true);
     if (beat.phase) setPhase(beat.phase);
   }
 
@@ -325,31 +405,56 @@ export default function AppDrawing({
 
   // Seen for the first time: a beat, then it plays, once.
   useEffect(() => {
-    if (!seen || started.current || phaseRef.current !== "pre") return;
+    if (!seen || !active || started.current || phaseRef.current !== "pre") return;
     started.current = true;
-    later(() => {
+    const timer = later(() => {
       if (rootRef.current?.hidden) started.current = false;
-      else replay();
+      else {
+        // Starting the walkthrough must not erase a suggestion accepted
+        // during its initial beat.
+        setAnimated(true);
+        setSeamOpen(false);
+        setStep(0);
+        schedulePlayback();
+      }
     }, 700);
+    return () => {
+      clearTimeout(timer);
+      timers.current.delete(timer);
+      const cursor = playback.current;
+      if (cursor.lastPlayed < 0 && cursor.runningSince === null && !cursor.paused) started.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen]);
+  }, [active, seen]);
 
   useEffect(() => {
-    onPlaying.current?.(phase !== "done");
-  }, [phase]);
+    const cursor = playback.current;
+    if (!active && cursor.runningSince !== null && phaseRef.current !== "done") {
+      pausePlayback(true);
+      autoPaused.current = true;
+    } else if (active && autoPaused.current) {
+      autoPaused.current = false;
+      resumePlayback(true);
+    }
+    // Visibility resumes only a pause it caused; explicit review stays paused.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  useEffect(() => {
+    onPlaying.current?.((!takenOver && phase !== "done") || responding !== null);
+  }, [phase, takenOver, responding]);
 
   // Each new moment of the play stays in view; while illumen shows what was
   // dropped, that's the seam.
   useEffect(() => {
-    if (animated && phase !== "pre" && !AT_SEAM.includes(phase)) toBottom();
+    if (animated && phase !== "pre" && !AT_SEAM.includes(phase)) toBottom(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animated, phase, step]);
 
   // The chat opens at its end, as one you come back to does.
   useEffect(() => {
-    const s = scrollRef.current;
-    if (s) s.scrollTop = s.scrollHeight;
-  }, []);
+    place.toEnd();
+  }, [place]);
 
   // Esc closes the top layer only, while you're in the hero (or nowhere),
   // and focus goes back to what opened it. A press outside the island or the
@@ -387,11 +492,8 @@ export default function AppDrawing({
     const s = scrollRef.current;
     const seam = seamRef.current;
     if (!flash || !s || !seam) return;
-    s.scrollTo({
-      top: seam.offsetTop - 60,
-      behavior: reducedMotion() ? "auto" : "smooth",
-    });
-  }, [flash]);
+    place.toElement(seam, 60, seamAutomatic.current);
+  }, [flash, place]);
 
   // Skipping the playback brings the chat's end into view.
   useEffect(() => {
@@ -399,14 +501,20 @@ export default function AppDrawing({
   }, [follow]);
 
   // Only the playback types here; you can't (it's a drawing).
-  const shownDraft = draftAt(phase, typed);
+  const readyBrief = brief.active && brief.choices[brief.target] === "use" && !currentRun(brief);
+  const shownDraft = readyBrief ? briefFor("app", brief).title : draftAt(phase, typed);
 
   // The field grows with what you type, up to five lines.
   useLayoutEffect(() => {
     const f = fieldRef.current;
     if (!f) return;
-    f.style.height = "auto";
-    f.style.height = `${Math.min(f.scrollHeight, 120)}px`;
+    const previous = fieldSize.current;
+    const width = f.clientWidth;
+    const reset = width !== previous.width || !shownDraft.startsWith(previous.value);
+    if (reset) f.style.height = "auto";
+    const height = Math.min(f.scrollHeight, 120);
+    if (reset || height !== previous.height) f.style.height = `${height}px`;
+    fieldSize.current = { value: shownDraft, width, height };
   }, [shownDraft]);
 
   useEffect(() => {
@@ -425,9 +533,8 @@ export default function AppDrawing({
     if (played === "queued" && press !== "putBack") return "queued";
     return queued.includes(id) ? "queued" : "gone";
   }
-  const ids = GONE.map((g) => g.id);
-  const chips = ids.filter((id) => goneState(id) === "queued");
-  const forgotten = ids.filter((id) => goneState(id) !== "sent");
+  const chips = GONE_IDS.filter((id) => goneState(id) === "queued");
+  const forgotten = useMemo(() => GONE_IDS.filter(id => goneState(id) !== "sent"), [phase, press, queued]);
 
   function putBack(id: GoneId) {
     if (goneState(id) !== "gone") return;
@@ -442,7 +549,7 @@ export default function AppDrawing({
     setQueued((q) => q.filter((x) => x !== id));
     const button = putRefs.current[id];
     if (button?.offsetParent) button.focus({ preventScroll: true });
-    else fieldRef.current?.focus();
+    else fieldRef.current?.focus({ preventScroll: true });
   }
 
   function later(fn: () => void, ms: number) {
@@ -451,32 +558,89 @@ export default function AppDrawing({
       fn();
     }, ms);
     timers.current.add(t);
+    return t;
   }
 
   // The composer is read-only: a click focuses it, but nothing typed lands
   // and send sends nothing.
   function sendOff(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (readyBrief) actOnBrief({ run: true });
+  }
+
+  function actOnBrief(action: BriefAction) {
+    if (action.run) {
+      // Finish the in-flight agent turn before beginning the queued task.
+      if (responding || (!takenOver && agentBusyAt(phaseRef.current))) return false;
+      const runId = `${brief.taskIndex}-${brief.target}`;
+      if (sentBriefs.current.has(runId)) return false;
+      const next = changeBrief(brief, action);
+      if (next === brief) return false;
+      sentBriefs.current.add(runId);
+      timers.current.forEach(clearTimeout);
+      timers.current.clear();
+      playback.current.runningSince = null;
+      playback.current.paused = true;
+      setPaused(false);
+      setTakenOver(true);
+      setTyped(0);
+      setPress(null);
+      setGlow(false);
+      setBrief(next);
+      setResponding(reducedMotion() ? null : `${next.taskIndex}-${next.target}`);
+      close("aside", false);
+      setFollow(n => n + 1);
+      return true;
+    }
+    if (action.choice === undefined) pausePlayback();
+    if (action.choice === "use") {
+      close("aside", false);
+      if (paused && agentBusyAt(phaseRef.current)) resumePlayback(true);
+    }
+    setBrief(previous => changeBrief(previous, action));
+    if (action.next) setFollow(n => n + 1);
+    if (action.choice === "use") fieldRef.current?.focus({ preventScroll: true });
+  }
+
+  /** A press anywhere on the composer but its buttons puts you in the
+   * field, without scrolling anything. */
+  function intoField(e: ReactMouseEvent<HTMLFormElement>) {
+    const field = fieldRef.current;
+    if (e.button !== 0 || !field || !(e.target instanceof Element)) return;
+    if (e.target === field || e.target.closest("button")) return;
+    e.preventDefault();
+    field.focus({ preventScroll: true });
   }
 
   const islandOpen = isOpen("island");
   const peekOpen = isOpen("peek");
   const asideOpen = isOpen("aside");
+  const deliveryStatus = useAutoBriefSend(readyBrief ? `${brief.taskIndex}-${brief.target}` : null,
+    responding !== null || (!takenOver && agentBusyAt(phase)), asideOpen && tab === "task", hidden,
+    () => actOnBrief({ run: true }));
+  useEffect(() => {
+    if (readyBrief && paused && !asideOpen && !takenOver && agentBusyAt(phase)) resumePlayback(true);
+    // resumePlayback preserves the staged task while the prior reply finishes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyBrief, paused, asideOpen, takenOver, phase]);
+  useEffect(() => {
+    if (!responding || hidden) return;
+    const timer = setTimeout(() => setResponding(null), 900);
+    return () => clearTimeout(timer);
+  }, [responding, hidden]);
   const working =
     glow ||
-    phase === "summarising" ||
-    phase === "puttingBack" ||
-    TURNS.some((t) => t.at.working === phase);
+    responding !== null || (!takenOver && (phase === "summarising" ||
+    phase === "puttingBack" || TURNS.some((t) => t.at.working === phase)));
   const ring = ringFor(phase);
-  const playing = phase !== "done";
-  // Touching the app while it plays takes it to the end first. A press on
-  // the seam's button goes on to open it, as it would a closed seam.
-  const interrupt = (e: ReactPointerEvent) => {
-    skip();
-    if (e.target instanceof Node && seamBtnRef.current?.contains(e.target))
-      setSeamOpen(false);
-  };
-  const toSees = (el: HTMLElement) => openAside("sees", remember(el));
+  const toSees = useEventCallback((el: HTMLElement) => openAside("sees", remember(el)));
+  const onDelta = useEventCallback((el: HTMLElement) => peekOpen ? close("peek", false) : openPeek(remember(el)));
+  const onClosePeek = useEventCallback(() => close("peek", true));
+  const onDetails = useEventCallback(() => openAside("sees", openerOf("peek") ?? remember(ringRef.current)));
+  const onCloseAside = useEventCallback(() => close("aside", true));
+  const onBrief = useEventCallback(actOnBrief);
+  const onReview = useEventCallback(() => openAside("task", remember(fieldRef.current)));
+  const onResume = useEventCallback(() => resumePlayback());
 
   return (
     <div
@@ -486,22 +650,20 @@ export default function AppDrawing({
       role="tabpanel"
       aria-labelledby="tab-app"
       hidden={hidden}
-      onPointerDownCapture={playing ? interrupt : undefined}
-      onFocusCapture={playing ? skip : undefined}
+      data-playback={paused ? "paused" : "playing"}
     >
-      <AppSidebar say={say} />
+      <AppSidebar />
 
       <div className={styles.main} role="group" aria-label="Chat">
         <div className={styles.top}>
-          <button
-            type="button"
-            className={kit.btn}
-            onClick={() => say("This chat: its folder, rename and delete.")}
-          >
+          <button type="button" className={kit.btn}>
             <span className={styles.title}>Flaky upload test</span>
             <AppIcon name="down" small />
           </button>
           <span className={styles.grow} />
+          <button type="button" className={kit.btn} data-opener="prepare" onClick={(e) => openAside("task", remember(e.currentTarget))}>
+            <AppIcon name="compose" /> Prepare
+          </button>
           <button
             type="button"
             className={kit.btn}
@@ -566,7 +728,6 @@ export default function AppDrawing({
           <div className={styles.col}>
             <EarlierTurns
               onDrew={toSees}
-              say={say}
               pre={!reached(phase, "summarised")}
             />
 
@@ -602,19 +763,15 @@ export default function AppDrawing({
               deltaRef={deltaRef}
               peekRef={peekRef}
               onDrew={toSees}
-              onDelta={(el) =>
-                peekOpen ? close("peek", false) : openPeek(remember(el))
-              }
-              onClosePeek={() => close("peek", true)}
-              onDetails={() =>
-                openAside("sees", openerOf("peek") ?? remember(ringRef.current))
-              }
-              say={say}
+              onDelta={onDelta}
+              onClosePeek={onClosePeek}
+              onDetails={onDetails}
               phase={phase}
               step={step}
               words={words}
               enter={animated}
             />
+            <TaskTurns state={brief} responding={responding} />
           </div>
         </div>
 
@@ -676,10 +833,15 @@ export default function AppDrawing({
               </div>
             </div>
 
+            <ContextSuggestion scope="app" state={brief} onAction={onBrief}
+              onReview={onReview}
+              paused={paused} onResume={onResume} responding={responding !== null}
+              deliveryStatus={deliveryStatus ?? (responding ? "Agent working…" : undefined)} />
             <form
               className={cx(styles.composer, working && styles.working)}
               autoComplete="off"
               onSubmit={sendOff}
+              onMouseDown={intoField}
             >
               <div className={styles.cChips}>
                 {chips.map((id) => (
@@ -700,26 +862,25 @@ export default function AppDrawing({
               <label className={kit.sr} htmlFor="app-field">
                 Message Claude Code
               </label>
-              <textarea
-                ref={fieldRef}
-                className={styles.field}
-                id="app-field"
-                rows={1}
-                placeholder="Message Claude Code"
-                value={shownDraft}
-                readOnly
-                aria-readonly="true"
-              />
+              <div className={styles.fieldBox}>
+                <textarea
+                  ref={fieldRef}
+                  className={styles.field}
+                  id="app-field"
+                  rows={1}
+                  placeholder="Message Claude Code"
+                  value={shownDraft}
+                  readOnly
+                  aria-readonly="true"
+                />
+                {/* It takes nothing typed, so it has no caret of its own. */}
+                <span className={styles.caret} aria-hidden="true" />
+              </div>
               <div className={styles.cRow}>
                 <button
                   type="button"
                   className={cx(kit.btn, kit.btnIcon)}
                   aria-label="Attach"
-                  onClick={() =>
-                    say(
-                      "Attach a file or an image. It goes into the chat's folder for Claude Code to open.",
-                    )
-                  }
                 >
                   <AppIcon name="plus" />
                 </button>
@@ -751,7 +912,7 @@ export default function AppDrawing({
                   type="button"
                   className={kit.pill}
                   data-opener="agents"
-                  aria-label="3 helpers in this chat"
+                  aria-label="3 subagents in this chat"
                   onClick={(e) =>
                     openAside("agents", remember(e.currentTarget))
                   }
@@ -760,23 +921,15 @@ export default function AppDrawing({
                   <span className={kit.num}>3</span>
                 </button>
                 <span className={styles.grow} />
-                <button
-                  type="button"
-                  className={kit.pill}
-                  onClick={() =>
-                    say(
-                      "Pick any model Claude Code offers, and how hard it thinks.",
-                    )
-                  }
-                >
+                <button type="button" className={kit.pill}>
                   Opus 5.5<span className={styles.long}>&nbsp;· High</span>
                   <AppIcon name="down" small />
                 </button>
                 <button
                   type="submit"
                   className={cx(styles.send, press === "send" && styles.press)}
-                  aria-label="Send"
-                  aria-disabled="true"
+                  aria-label={readyBrief ? "Run scripted task with selected context" : "Send"}
+                  aria-disabled={!readyBrief || undefined}
                 >
                   <AppIcon name="up" />
                 </button>
@@ -787,21 +940,32 @@ export default function AppDrawing({
       </div>
 
       <AppAside
+        brief={brief}
+        onBrief={onBrief}
         open={asideOpen}
         forgotten={forgotten}
         tab={tab}
         onTab={setTab}
-        onClose={() => close("aside", true)}
+        onClose={onCloseAside}
       />
     </div>
   );
 }
 
-export type AppTry = "full" | "forgot" | "drew" | "helpers";
+export type AppTry = "prepare" | "forgot" | "drew" | "subagents" | "sees";
 
-/** The row under the window: four ways into the drawing. Each one presses
- * while the layer it opened is open (`pressed`, which the page lets go of
- * when a layer closes). */
+/** An open eye, for "What it sees": the app's crossed-out eye, uncrossed. */
+function SeesGlyph() {
+  return (
+    <svg className={cx(kit.ic, kit.icSm)} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" />
+      <circle cx="8" cy="8" r="2" />
+    </svg>
+  );
+}
+
+/** Three primary actions. Agent and source views stay in More actions;
+ * opening a layer keeps its original pressed state and focus return. */
 export function AppTryRow({
   app,
   pressed,
@@ -814,12 +978,18 @@ export function AppTryRow({
   function go(tried: AppTry, from: HTMLElement) {
     const drawing = app.current;
     if (!drawing) return;
-    drawing.skip();
-    if (tried === "full") drawing.openIsland(from);
-    else if (tried === "forgot") drawing.showSeam();
+    if (tried !== "prepare") drawing.skip();
+    if (tried === "forgot") {
+      // The seam closes the island and the peek, but not the panel: a
+      // button for the panel stays pressed while it's open.
+      drawing.showSeam();
+      onPress(pressed === "subagents" || pressed === "sees" ? pressed : null);
+      return;
+    }
+    if (tried === "prepare") drawing.openAside("task", from);
     else if (tried === "drew") drawing.openPeek(from);
-    else drawing.openAside("agents", from);
-    onPress(tried === "forgot" ? null : tried);
+    else drawing.openAside(tried === "sees" ? "sees" : "agents", from);
+    onPress(tried);
   }
 
   const button = (tried: AppTry, icon: ReactNode, label: string) => (
@@ -836,15 +1006,13 @@ export function AppTryRow({
   );
 
   return (
-    <TryRow id="try-app" label="Try it in the app" lead="Try it in the window">
-      {button("full", <Ring dash={dashFor(FINAL.pct)} />, "How full it is")}
-      {button("forgot", <AppIcon name="eyeOff" small />, "What it forgot")}
-      {button("drew", <AppIcon name="file" small />, "What it drew on")}
-      {button(
-        "helpers",
-        <AppIcon name="agents" small />,
-        "What each helper got",
-      )}
+    <TryRow id="try-app" label="Try it in the app" lead="App demo" more={<>
+      {button("subagents", <AppIcon name="agents" small />, "Agent handoff")}
+      {button("sees", <SeesGlyph />, "Context sources")}
+    </>}>
+      {button("prepare", <AppIcon name="compose" small />, "Prepare context")}
+      {button("drew", <AppIcon name="file" small />, "Inspect request")}
+      {button("forgot", <AppIcon name="eyeOff" small />, "Recover context")}
     </TryRow>
   );
 }
