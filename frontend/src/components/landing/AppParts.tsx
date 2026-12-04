@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { memo, type CSSProperties, type ReactNode, useState } from "react";
 import kit from "@/app/(landing)/page.module.css";
 import IllumenMark from "@/components/IllumenMark";
 import Wordmark from "@/components/Wordmark";
@@ -162,18 +162,11 @@ export function Work({ summary, children }: { summary: string; children: ReactNo
   );
 }
 
-const elsewhere = (chat: string) => `Only Flaky upload test is drawn here. In the app, this opens ${chat}.`;
-
-/** The app's sidebar: its chats and Settings. Only one chat is drawn, so
- * each row says what it would do. */
-export function AppSidebar({ say }: { say: (message: string) => void }) {
-  const row = (icon: GlyphName, label: string, toast: string, on = false) => (
-    <button
-      type="button"
-      className={cx(styles.row, on && styles.on)}
-      aria-current={on || undefined}
-      onClick={() => say(toast)}
-    >
+/** The app's sidebar: its chats and Settings. Only one chat is here, so
+ * the rows press and lead nowhere. */
+export const AppSidebar = memo(function AppSidebar() {
+  const row = (icon: GlyphName, label: string, on = false) => (
+    <button type="button" className={cx(styles.row, on && styles.on)} aria-current={on || undefined}>
       <AppIcon name={icon} />
       {label}
     </button>
@@ -187,21 +180,18 @@ export function AppSidebar({ say }: { say: (message: string) => void }) {
           type="button"
           className={cx(kit.btn, kit.btnIcon, styles.sideToggle)}
           aria-label="Hide the sidebar"
-          onClick={() => say("Hides the sidebar.")}
         >
           <AppIcon name="sidebar" />
         </button>
       </div>
-      {row("compose", "New chat", "Opens a new chat, and you pick who answers.")}
+      {row("compose", "New chat")}
       <div className={cx(kit.label, styles.sideLabel)}>Today</div>
-      {row("terminal", "Flaky upload test", "This is the chat you're in.", true)}
-      {row("key", "Pricing questions", elsewhere("Pricing questions"))}
+      {row("terminal", "Flaky upload test", true)}
+      {row("key", "Pricing questions")}
       <div className={cx(kit.label, styles.sideLabel)}>Yesterday</div>
-      {row("key", "October newsletter", elsewhere("October newsletter"))}
-      {row("laptop", "Notes from the offsite", elsewhere("Notes from the offsite"))}
-      <div className={styles.sideFoot}>
-        {row("sliders", "Settings", "Settings: your keys, your CLIs and how illumen looks.")}
-      </div>
+      {row("key", "October newsletter")}
+      {row("laptop", "Notes from the offsite")}
+      <div className={styles.sideFoot}>{row("sliders", "Settings")}</div>
     </div>
   );
-}
+});

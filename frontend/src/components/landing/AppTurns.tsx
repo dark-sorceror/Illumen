@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnimationEvent, Fragment, type ReactNode, type Ref } from "react";
+import { memo, type AnimationEvent, Fragment, type ReactNode, type Ref } from "react";
 import kit from "@/app/(landing)/page.module.css";
 import { FINAL, GONE, type GoneId, kText, TURN_ADDED } from "./appChat";
 import CopyButton from "./CopyButton";
@@ -80,13 +80,11 @@ function Gone({ text, pre }: { text: string; pre: boolean }) {
 
 /** The chat before Claude Code summarised it: your first message and three
  * turns, with the two things you typed that the summary dropped, faded. */
-export function EarlierTurns({
+export const EarlierTurns = memo(function EarlierTurns({
   onDrew,
-  say,
   pre,
 }: {
   onDrew: (from: HTMLElement) => void;
-  say: (message: string) => void;
   /** Before the summary: the two gone messages still look read. */
   pre: boolean;
 }) {
@@ -136,11 +134,6 @@ export function EarlierTurns({
             type="button"
             className={styles.delta}
             title="This turn added 47.2k"
-            onClick={() =>
-              say(
-                `This turn added 47.2k. Click the newest turn's +${ADDED}k to see what it was made of.`,
-              )
-            }
           >
             <Ring dash={8.9} />
             <span className={kit.num}>+47.2k</span>
@@ -150,7 +143,7 @@ export function EarlierTurns({
 
       <Gone text={GONE[0].text} pre={pre} />
       <article className={styles.ai}>
-        <Work summary="Worked for 2m 05s · 3 helpers searched the repo">
+        <Work summary="Worked for 2m 05s · 3 subagents searched the repo">
           <span>Explore · where the retry delay is set</span>
           <span>Explore · tests that wait on a real timer</span>
           <span>
@@ -175,7 +168,7 @@ export function EarlierTurns({
       </article>
     </>
   );
-}
+});
 
 /** Once a slide-in has played, the part drops its class, so the chat's end
  * leaves nothing mid-animation. */
@@ -235,7 +228,7 @@ export function Seam({
           onClick={onToggle}
         >
           <AppIcon name="book" small />
-          <span>Claude Code summarised the chat to keep going</span>
+          <span>Claude Code summarized the chat to keep going</span>
           <span className={cx(styles.seamFig, kit.num)}>
             {FINAL.from} → {FINAL.to}
           </span>
@@ -307,8 +300,8 @@ export function Seam({
 /** The two turns after the summary: "Now make the fix." and the mistake it
  * makes, then "Undo that." with what illumen put back, and the right fix.
  * The newest turn's +16.7k opens the peek, what the turn was made of; the
- * older one's says what it added. */
-export function LaterTurns({
+ * older one's names what it added when you point at it. */
+export const LaterTurns = memo(function LaterTurns({
   peekOpen,
   deltaRef,
   peekRef,
@@ -316,7 +309,6 @@ export function LaterTurns({
   onDelta,
   onClosePeek,
   onDetails,
-  say,
   phase,
   step,
   words,
@@ -335,7 +327,6 @@ export function LaterTurns({
   onDelta: (from: HTMLElement) => void;
   onClosePeek: () => void;
   onDetails: () => void;
-  say: (message: string) => void;
 }) {
   return (
     <>
@@ -357,14 +348,14 @@ export function LaterTurns({
               <div className={styles.you}>{turn.typed}</div>
             </div>
             {stage !== "sent" && (
-              <article className={styles.ai}>
+              <article className={cx(styles.ai, enter && styles.messageEnter)}>
                 {stage === "working" ? (
                   <div className={cx(styles.live, styles.enter)}>
                     <span className={styles.spin} aria-hidden="true" />
                     <span>{turn.steps[step]}</span>
                   </div>
                 ) : (
-                  <>
+                  <div className={styles.responseEnter}>
                     <Work summary={turn.work}>
                       {turn.did.map((line) => (
                         <span key={line}>
@@ -375,7 +366,7 @@ export function LaterTurns({
                     <p>
                       <Reply text={turn.reply} shown={done ? null : words} />
                     </p>
-                  </>
+                  </div>
                 )}
                 {done && (
                   <div
@@ -414,11 +405,6 @@ export function LaterTurns({
                         type="button"
                         className={styles.delta}
                         title={`This turn added ${turn.delta}k`}
-                        onClick={() =>
-                          say(
-                            `This turn added ${turn.delta}k. Click the newest turn's +${ADDED}k to see what it was made of.`,
-                          )
-                        }
                       >
                         <Ring dash={deltaDash(turn.delta)} />
                         <span className={kit.num}>+{turn.delta}k</span>
@@ -476,7 +462,7 @@ export function LaterTurns({
       })}
     </>
   );
-}
+});
 
 /** A reply, its file names in code: whole when `shown` is null, else its
  * first `shown` words lit. */

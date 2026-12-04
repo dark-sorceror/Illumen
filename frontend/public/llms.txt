@@ -1,0 +1,42 @@
+# illumen
+
+> illumen shows an AI agent's context as one object you can see and shape. It comes as a Mac chat app and a Claude Code plugin. It isn't released yet.
+
+The interactive landing-page demos illustrate the planned product. Neither the Mac app nor the plugin can be installed today. No real requests are sent, agents run, or models trained in these demos.
+
+## What it is
+
+- A Mac chat app, designed to work with Claude Code or Codex logins, your own API keys, or locally hosted models.
+- A Claude Code plugin for reviewing and preparing context within an existing terminal workflow.
+
+## What it shows
+
+- What the agent reads each turn: instructions, tools, files, memories, and conversation history.
+- Sources explicitly referenced by an answer. Presence and references do not establish causal influence.
+- User instructions omitted by a conversation summary.
+- How far a context source got: installed, loaded, included in the request, or explicitly referenced by the answer.
+
+## What you can do
+
+- Inspect a source, remove stale material, or correct a summary.
+- Restore omitted instructions and review the next request.
+- See the context and cache consequences of an edit.
+
+## What it learns
+
+- The proposed context model ranks source-backed project rules and previously approved decisions or work for the current task. Its initial scope is one project.
+- Suggestions form a reviewable task brief. You can inspect their original excerpts and accept or dismiss them. Existing context stays intact; explicit instructions retain priority.
+- Accepted and dismissed suggestions inform ranking for similar tasks. A dismissal is task-scoped feedback, not a global rule.
+- Task briefs can prepare a separate reviewer or carry relevant prior work into a related task. The demos illustrate this workflow; their feedback counts are examples, not measured model performance.
+
+## Preview layout
+
+- The landing includes illustrative Mac app and terminal previews. Their context suggestions support source review, acceptance, dismissal, and removable attachments.
+- Demos do not skip when the chat area is clicked. Sample tasks wait for an active reply to finish before continuing, and automatic sends pause during source review.
+- At widths of 760px or less, the first screen sets the footnoted reply under the introduction, without the app or terminal demo, and its links lead to the section explanations. Short desktop windows keep the full demo and scroll to it.
+- On taller phones, the walkthrough pins its compact context card and crossfading explanation together, with 28px clearance below the nav. At heights of 700px or less, phone controls select steps without pinning. Personalization uses one reading column; integrations use equally sized, labeled tiles without touch lighting. Supporting dot fields follow viewport width. Mobile surfaces use a radius hierarchy and progressive continuous-corner CSS with rounded fallbacks; source-status symbols use SVG icons on phones. Walkthrough explanations retain their headlines. Personalization keeps the suggested brief inline and omits the bottom exclusion and token summary on phones. Expanded sources initially show their location, with full evidence behind a disclosure.
+
+## Links
+
+- [illumen](https://illumen.lol): the site
+- [GitHub repository](https://github.com/dark-sorceror/Lumen): the source and issues

@@ -29,3 +29,18 @@ def test_the_hosted_site_is_illumen_lol_or_github_pages():
     got = run_ts(SERVED, """return ["illumen.lol", "www.illumen.lol", "dark-sorceror.github.io",
         "localhost", "127.0.0.1", ""].map(m.isHosted);""")
     assert got == [True, True, True, False, False, False]
+
+
+@needs_node
+def test_preview_centers_below_the_nav_in_tall_windows():
+    got = run_ts(GLIDE, "return m.demoGlideY(600, 100, 68, 900, 660);")
+    assert got == 546
+    # The space above and below the demo is equal in the usable viewport.
+    visible_top = 700 - got
+    assert visible_top - 68 == 900 - visible_top - 660
+
+
+@needs_node
+def test_preview_keeps_its_title_bar_visible_in_short_windows():
+    assert run_ts(GLIDE, "return m.demoGlideY(600, 100, 68, 500, 660);") == 620
+    assert run_ts(GLIDE, "return m.demoGlideY(10, 0, 68, 900, 660);") == 0

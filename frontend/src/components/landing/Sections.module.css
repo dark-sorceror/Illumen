@@ -1,491 +1,348 @@
-/* The landing's lower sections: the quiet three, the ways in, the plugin
-   strip and the closing composer. The kit (buttons, the section head, the
-   install lines) is page.module.css's. */
-
-/* the ring: how full, as an arc */
-.ring {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  transform: rotate(-90deg);
+/* Integrations sit on the shared page surface. */
+.section {
+  position: relative;
+  isolation: isolate;
 }
 
-.ring.ringLg {
-  width: 18px;
-  height: 18px;
+/* A quiet, three-column keypad. Labels appear on hover or focus. */
+.integrationLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: var(--s8);
 }
 
-.trk {
-  fill: none;
-  stroke: var(--fill-2);
-  stroke-width: 2.4;
-}
-
-.arc {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  transition: stroke-dasharray 700ms var(--ease);
-}
-
-.seg {
+.appPreview {
   display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--r-md);
-  background: var(--fill);
-}
-
-.seg button {
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s5);
   color: var(--ink-2);
   font-size: var(--fs-ui);
-  cursor: pointer;
+  text-decoration: none;
 }
 
-.seg button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-.smallPrint {
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-}
-
-/* three quiet things */
-.three {
+.collage {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s5);
-  margin-top: var(--s7);
-}
-
-@media (max-width: 960px) {
-  .three .thing .art {
-    min-height: 0;
-  }
-
-  .three {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 560px;
-    margin-inline: auto;
-  }
-}
-
-.thing {
-  display: flex;
-  flex-direction: column;
+  justify-self: end;
   gap: 12px;
-}
-
-.thing .art {
-  min-height: 300px;
-  padding: 16px;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: var(--fs-ui);
-}
-
-.thing h3 {
-  margin-top: 6px;
-  font-size: var(--fs-h3);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.thing p {
-  color: var(--ink-2);
-}
-
-.thing .where {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-}
-
-.art .seg {
-  align-self: flex-start;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-}
-
-.li {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 0;
-  box-shadow: inset 0 -1px 0 var(--line);
-}
-
-.li i {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--k);
-  width: var(--w);
-  min-width: 3px;
-}
-
-.li small {
-  color: var(--ink-3);
-}
-
-.doc {
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-  line-height: 1.6;
-}
-
-.doc .file {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-2);
-  margin-bottom: 4px;
-}
-
-.doc mark {
-  background: transparent;
-  color: inherit;
-  border-radius: 3px;
-  transition:
-    background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
-}
-
-.doc mark.hot {
-  background: var(--fill-2);
-  color: var(--ink);
-}
-
-.miniReply {
-  line-height: 1.55;
-  color: var(--ink);
-}
-
-.receipt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin-top: 0;
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-}
-
-.drew {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-}
-
-.helper {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  text-align: left;
-  font-size: var(--fs-ui);
-  cursor: pointer;
-}
-
-.hTop {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-}
-
-.hTop small {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.hNote {
-  color: var(--ink-2);
-}
-
-.quote {
-  display: block;
+  width: min(100%, 432px);
   margin: 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--line-2);
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
+  padding: 0;
+  list-style: none;
 }
 
-.quote[hidden] {
-  display: none;
+.tile {
+  --mark: 64px;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
 }
 
-/* ways in */
-.ways {
-  margin-top: var(--s6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s4);
-  text-align: center;
+.tile[data-id="local"] { grid-column: 2; }
+
+.photo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  overflow: hidden;
+  transition: background var(--slow) var(--ease), border-color var(--slow) var(--ease);
 }
 
-.agents {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+/* A light within the key, rather than lifting or moving the whole grid. */
+.photo::before,
+.photo::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms var(--ease);
 }
+.photo::before {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 90%, color-mix(in oklab, var(--live-ink) 18%, transparent), transparent 75%);
+}
+.photo::after {
+  inset: auto 12% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--live-ink), transparent);
+}
+.photo:is(:hover, :focus-visible)::before,
+.photo:is(:hover, :focus-visible)::after { opacity: 1; }
+.photo > :is(.mark, .markMono, .markLine) { transition: transform 220ms var(--ease); }
+.photo:is(:hover, :focus-visible) > :is(.mark, .markMono, .markLine) { transform: translateY(-2px); }
 
-.agent {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-full);
+.photo:hover,
+.photo:focus-visible {
   background: var(--surface);
-  color: var(--ink-2);
-  font-size: 14px;
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  cursor: pointer;
+  border-color: color-mix(in oklab, var(--decor-1) 45%, var(--line));
 }
 
-.agent:hover {
-  color: var(--ink);
-}
-
-.agent[aria-pressed="true"] {
+.tileTooltip {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  transform: translate(-50%, 3px);
+  opacity: 0;
+  padding: 3px 8px;
+  border-radius: 5px;
   background: var(--ink);
   color: var(--paper);
-  box-shadow: none;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.tileName { display: none; }
+
+.photo:hover + .tileTooltip,
+.photo:focus-visible + .tileTooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
-.agent[aria-pressed="true"] .waitDot {
-  box-shadow: inset 0 0 0 1.5px var(--paper);
-}
-
-.wayNote {
-  min-height: 3em;
-  max-width: 520px;
-  color: var(--ink-2);
-}
-
-.wayNote b {
+.mark,
+.markMono,
+.markLine {
   display: block;
-  margin-top: 4px;
-  font-weight: 500;
-  color: var(--ink);
+  width: var(--mark);
+  height: var(--mark);
 }
 
-.keeps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 20px;
-  margin-top: var(--s5);
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-ui);
-  color: var(--ink-2);
+.mark {
+  object-fit: contain;
 }
 
-.keeps li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.markMono {
+  width: calc(var(--mark) * 0.86);
+  height: calc(var(--mark) * 0.86);
+  background: var(--ink);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
-.keeps svg {
-  color: var(--ok);
+.markLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* plugin */
-.plugin {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--s7);
-  align-items: center;
-  margin-top: 0;
-  padding: var(--s7);
-  border-radius: 28px;
-  background: var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+.connections[data-land="wait"] .tile {
+  opacity: 0;
 }
 
-@media (max-width: 900px) {
-  .plugin {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--s5);
-    gap: var(--s5);
+.connections[data-land="go"] .tile {
+  animation: tile-land 640ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+@keyframes tile-land {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* the plugin strip lower down */
-.pkeys {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.pkeys li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.pkeys b {
-  font-weight: 600;
-}
-
-.pkeys span {
-  color: var(--ink-2);
-  font-size: var(--fs-ui);
-}
-
-.pkeys code {
-  align-self: flex-start;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  padding: 4px 8px;
-  border-radius: var(--r-sm);
-  background: var(--t-bg);
-  color: var(--t-ink);
-  font-size: 12px;
-}
-
-.pkeys code .tRed {
-  color: var(--t-red);
-}
-
-.pkeys code .tFaded {
-  color: var(--t-faded);
-}
-
-/* close */
-.close {
-  padding-block: var(--s9) var(--s9);
-  text-align: center;
-}
-
-.close .closeTitle {
-  margin-top: 0;
-}
-
-.closeBox {
-  max-width: 640px;
-  margin: var(--s6) auto 0;
-  text-align: left;
-}
-
-.composer {
+.plugin {
   position: relative;
-  padding: 12px 10px 10px 16px;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow:
-    var(--e1),
-    inset 0 0 0 1px var(--line);
-  transition: box-shadow var(--fast) var(--ease);
-}
-
-.close textarea {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  resize: none;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1.5;
-  outline: none;
-  padding: 0 0 8px;
-}
-
-.close textarea::placeholder {
-  color: var(--ink-3);
-}
-
-.close .composer:focus-within {
-  box-shadow:
-    var(--e1),
-    inset 0 0 0 1px var(--line-2);
-}
-
-.cRow {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 2px;
+  gap: var(--s6);
+  margin-top: calc(var(--s8) + clamp(16px, 2.5vw, 32px));
+  padding: var(--s6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
 }
 
-.grow {
-  flex: 1;
+.words {
+  min-width: 0;
 }
 
-.estimate {
+.lead {
+  margin-top: var(--s2);
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.say {
+  margin-top: var(--s3);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.preview {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-full);
+  gap: var(--s2);
   color: var(--ink-2);
   font-size: var(--fs-ui);
-  white-space: nowrap;
+  text-decoration: none;
 }
 
-.fine {
-  margin-top: var(--s3);
-  font-size: var(--fs-ui);
-  color: var(--ink-3);
+.preview:hover {
+  color: var(--ink);
+}
+
+
+@media (max-width: 760px) {
+  .integrationLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+  }
+  /* A thumb-sized target, as in the closing section. */
+  .appPreview, .preview { min-height: 44px; }
+  /* A labeled directory for touch screens, with no hover-only information. */
+  .collage { justify-self: stretch; width: min(100%, 520px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile { --mark: 28px; aspect-ratio: auto; min-height: 76px; }
+  .tile[data-id="local"] { grid-column: auto; }
+  .photo { grid-template-columns: 28px minmax(0, 1fr); justify-content: start; gap: 10px; padding: 14px; }
+  .tileName { display: block; justify-self: start; color: var(--ink-2); font-size: 0.875rem; line-height: 1.4; }
+  .tileTooltip { display: none; }
+  .photo { -webkit-tap-highlight-color: transparent; cursor: default; }
+  .photo::before, .photo::after { display: none; }
+  .photo:is(:hover, :focus-visible) { background: var(--surface); border-color: transparent; outline: none; }
+  .photo:is(:hover, :focus-visible) > :is(.mark, .markMono, .markLine) { transform: none; }
+}
+
+@media (max-width: 640px) {
+  .plugin {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--s5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connections[data-land="wait"] .tile,
+  .connections[data-land="go"] .tile {
+    opacity: 1;
+    animation: none;
+  }
+
+  .photo::before,
+  .photo::after,
+  .photo > :is(.mark, .markMono, .markLine) { transition: none; }
+  .photo:is(:hover, :focus-visible) > :is(.mark, .markMono, .markLine) { transform: none; }
+}
+
+/* Claude Code peeking over the plugin card's top edge, toward the right,
+   above its terminal. The drawing's bottom sits a little below the edge,
+   so the hands rest on it; the clip in the drawing is the edge itself. */
+.peek {
+  position: absolute;
+  right: clamp(32px, 12%, 140px);
+  /* One drawing unit below the edge: 1/24 of the width. */
+  bottom: calc(100% - 4.6px);
+  width: 110px;
+  height: auto;
+  aspect-ratio: 24 / 11;
+  overflow: visible;
+  fill: var(--claude);
+  pointer-events: none;
+}
+/* Every few seconds it stretches up for a look, then settles with a bob. */
+.peekLook {
+  animation: peek-look 9s var(--ease) 2.4s infinite;
+}
+@keyframes peek-look {
+  0%,
+  6%,
+  40%,
+  100% {
+    transform: translateY(0);
+  }
+  12%,
+  30% {
+    transform: translateY(-1.3px);
+  }
+  34% {
+    transform: translateY(0.35px);
+  }
+  37% {
+    transform: translateY(-0.12px);
+  }
+}
+/* A blink, and now and then two. */
+.lid {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  animation: peek-blink 4.8s linear 1.2s infinite;
+}
+@keyframes peek-blink {
+  0%,
+  44%,
+  50%,
+  84%,
+  87%,
+  90%,
+  100% {
+    transform: scaleY(0);
+  }
+  47%,
+  85.5%,
+  88.5% {
+    transform: scaleY(1);
+  }
+}
+/* It comes up from behind the card as the card scrolls into view. Where
+   the browser can't tie that to the scroll, it is simply there. */
+@supports (animation-timeline: view()) {
+  .peek {
+    view-timeline-name: --peek;
+  }
+  .peekIn {
+    animation: peek-in linear both;
+    animation-timeline: --peek;
+    animation-range: entry 0% cover 30%;
+  }
+  @keyframes peek-in {
+    from {
+      transform: translateY(10px);
+    }
+    70% {
+      transform: translateY(-0.6px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+@media (max-width: 640px) {
+  .peek {
+    right: 28px;
+    bottom: calc(100% - 3.5px);
+    width: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peekLook,
+  .lid,
+  .peekIn {
+    animation: none;
+  }
 }

@@ -1,20 +1,29 @@
-// The ways in: where the chat can run, and where what you send goes.
-// The pills are the same row a new chat opens with in the app.
+// The keypad of compatible tools and models. Product routes are separate.
+export type TileIcon =
+  | "claude-code.svg"
+  | "codex.svg"
+  | "claude-spark.png"
+  | "chatgpt.svg"
+  | "gemini-spark.png"
+  | "grok.svg"
+  | "chip";
 
-export type Way = {
+export type Tile = {
   id: string;
   name: string;
-  icon: "terminal" | "laptop" | "key";
-  /** "ok" for a ready dot, "wait" for a not-loaded-yet dot, "" for none. */
-  dot: "ok" | "wait" | "";
-  text: string;
-  leave: string;
+  icon: TileIcon;
+  mono?: boolean;
 };
 
-export const WAYS: Way[] = [
-  { id: "cc", name: "Claude Code", icon: "terminal", dot: "ok", text: "Runs Claude Code in a folder you pick, on your own login.", leave: "What you send goes to Anthropic, as it does in the terminal." },
-  { id: "cx", name: "Codex", icon: "terminal", dot: "ok", text: "Runs Codex in a folder you pick, on your own login.", leave: "What you send goes to OpenAI, as it does in the terminal." },
-  { id: "qw", name: "Qwen3-8B", icon: "laptop", dot: "wait", text: "Runs on this Mac. Your first message loads the model, about 8 GB.", leave: "What you send stays on your Mac." },
-  { id: "an", name: "Anthropic", icon: "key", dot: "", text: "Sent to Claude on your own API key. illumen builds each request, so you can edit what it sees.", leave: "What you send goes to the model you chose." },
-  { id: "oa", name: "OpenAI", icon: "key", dot: "", text: "Sent to GPT on your own API key. illumen builds each request, so you can edit what it sees.", leave: "What you send goes to the model you chose." },
+export const CATALOG: Tile[] = [
+  { id: "claude-code", name: "Claude Code", icon: "claude-code.svg" },
+  { id: "codex", name: "Codex", icon: "codex.svg" },
+  { id: "claude", name: "Claude", icon: "claude-spark.png" },
+  { id: "chatgpt", name: "OpenAI", icon: "chatgpt.svg", mono: true },
+  { id: "gemini", name: "Gemini", icon: "gemini-spark.png" },
+  { id: "grok", name: "Grok", icon: "grok.svg", mono: true },
+  { id: "local", name: "Local models", icon: "chip" },
 ];
+
+export const LAND = { step: 90, ms: 640 };
+export const landTotal = (tiles = CATALOG.length) => (tiles - 1) * LAND.step + LAND.ms;

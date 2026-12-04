@@ -1,0 +1,605 @@
+/* Task-specific context, with a source-backed brief held for review. */
+
+.section {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Only personalization fills a viewport, with room below the cards. */
+.section.section {
+  min-height: calc(100svh - var(--nav-height));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(40px, 7svh, 112px);
+}
+
+/* Each sentence of the heading starts its own line. */
+.title > span {
+  display: block;
+}
+
+.fig {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--s5);
+  align-items: start;
+  margin-top: var(--s7);
+}
+
+.card {
+  min-width: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--e1);
+}
+
+.cardHead {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---- what your fixes taught it ---------------------------------------- */
+
+.taught {
+  padding: var(--s4) var(--s5) var(--s5);
+}
+
+.lessons {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* A lesson: what it looks for, and under it a dot for each fix that taught
+   it, with their count. */
+.lesson {
+  display: grid;
+  gap: 4px;
+  margin-inline: -12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+}
+
+.looks {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.taughtBy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+/* A Not this time: hollow, counted apart. */
+.dots .no {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+
+/* The lesson that sent the light there is lit while the light rests on
+   what it found. */
+.fig[data-scan="rest"] .guide,
+.fig[data-scan="play"] .guide {
+  background: var(--live-wash);
+}
+
+.fig[data-scan="rest"] .guide .dots i:not(.no),
+.fig[data-scan="play"] .guide .dots i:not(.no) {
+  background: var(--live);
+}
+
+/* Its count stays readable on the lit ground. */
+.fig[data-scan="rest"] .guide .taughtBy,
+.fig[data-scan="play"] .guide .taughtBy {
+  color: var(--ink-2);
+}
+
+.cardFoot {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  box-shadow: inset 0 1px 0 var(--line);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
+/* ---- the next session --------------------------------------------------- */
+
+.next {
+  padding-bottom: var(--s4);
+}
+
+.cardBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--s4) var(--s5) var(--s3);
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease);
+}
+
+.again:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+/* While the light passes, Replay waits unseen in its place. */
+.again:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The parts of the request, each a row of the same height, so the light
+   is sent to one by its place. */
+.partsWrap {
+  position: relative;
+  margin-inline: var(--s3);
+}
+
+.parts {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 10px auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  height: var(--row-h);
+  padding-inline: calc(var(--s5) - var(--s3));
+  font-size: 13.5px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--hue);
+}
+
+.name {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.note {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-3);
+}
+
+.size {
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* A proposed brief is visible, but separate from the current context. */
+.proposed .swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--live);
+}
+
+.proposed .name,
+.proposed .note,
+.proposed .size {
+  color: var(--live-ink);
+}
+
+.putBack .swatch {
+  background: var(--ok);
+}
+
+.backMark {
+  color: var(--ok);
+}
+
+/* The light: a soft warm wash with a peach edge, a row high, resting on
+   the part it found. */
+.beam {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--row-h);
+  border-radius: var(--r-md);
+  background:
+    linear-gradient(90deg, var(--live) 0 3px, transparent 3px),
+    radial-gradient(80% 160% at 0% 50%, var(--live-wash), transparent 80%),
+    var(--live-wash);
+  translate: 0 calc(var(--target) * var(--row-h));
+  pointer-events: none;
+  transition: opacity var(--slow) var(--ease);
+}
+
+/* Answered, the light moves on. */
+.fig[data-answer] .beam {
+  opacity: 0;
+}
+
+/* The flag, above the message: what it found, the words it rests on, why
+   it looked there, and your answer. */
+.flag {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: var(--s3) var(--s4) 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--live),
+    0 0 0 4px var(--live-wash);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  transition: box-shadow var(--slow) var(--ease);
+}
+
+.fig[data-answer] .flag {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.flagTag {
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
+.flagged {
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: var(--r-full);
+  background: var(--live-wash);
+  font-weight: 600;
+  color: var(--live-ink);
+}
+
+.found {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.quote {
+  padding-left: 10px;
+  box-shadow: inset 2px 0 0 var(--line-2);
+  color: var(--ink);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin-top: 4px;
+}
+
+.answer {
+  padding: 4px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-full);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.answer:hover {
+  background: var(--fill);
+}
+
+.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.primary:hover {
+  background: var(--ink-2);
+}
+
+/* Answered: a tick and what it did, in place, so focus stays. */
+.answer[aria-disabled="true"] {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ok);
+  cursor: default;
+}
+
+.said {
+  flex-basis: 100%;
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+}
+
+.said:empty {
+  display: none;
+}
+
+/* The message about to go, not sent. */
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: var(--s3) var(--s4) 0;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fill-2);
+  color: var(--ink-3);
+}
+
+.preview {
+  margin-top: var(--s3);
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
+.taskChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: var(--s5);
+}
+
+.taskChoices button {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-full);
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.taskChoices button[aria-pressed="true"] {
+  background: var(--live-wash);
+  border-color: var(--live);
+  color: var(--live-ink);
+}
+
+.partsWrap {
+  margin-top: var(--s3);
+}
+
+.sources {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+
+.sourcePath {
+  margin-bottom: 4px;
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+}
+
+.sourcePath span {
+  color: var(--ink-3);
+}
+
+.briefFoot {
+  display: grid;
+  gap: 6px;
+  padding: var(--s4) var(--s5) 0;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the scan ----------------------------------------------------------- */
+
+/* Waiting below the fold: no light yet, nothing lit, the flag shut. */
+.fig[data-scan="armed"] .beam {
+  opacity: 0;
+  translate: 0 0;
+}
+
+.fig[data-scan="armed"] .flag {
+  opacity: 0;
+  translate: 0 6px;
+}
+
+/* The light comes on at the first part and passes down to the proposed
+   brief; the lesson that sent it lights as it lands; it holds there, and
+   the flag opens. The timings come from the script (learns.ts). */
+.fig[data-scan="play"] .beam {
+  animation: lr-scan calc(var(--target) * var(--step)) cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.fig[data-scan="play"] .guide {
+  animation: lr-lit 300ms var(--ease) calc(var(--target) * var(--step)) both;
+}
+
+.fig[data-scan="play"] .flag {
+  animation: lr-open var(--flag) var(--ease) calc(var(--target) * var(--step) + var(--hold)) both;
+}
+
+@keyframes lr-scan {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 calc(var(--target) * var(--row-h));
+  }
+}
+
+@keyframes lr-lit {
+  from {
+    background: transparent;
+  }
+}
+
+@keyframes lr-open {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* Beside the taller brief, what it learned stays in view while the brief is read. */
+@media (min-width: 861px) {
+  .taught { position: sticky; top: calc(var(--nav-height) + var(--s5)); }
+}
+
+/* ---- narrower ----------------------------------------------------------- */
+
+/* The cards stack: what it learned, then where it looked. */
+@media (max-width: 860px) {
+  .taught { padding: var(--s4); }
+  .lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+  .lesson { margin-inline: 0; padding-inline: 0; }
+  .cardFoot { margin-top: var(--s3); }
+
+  .fig {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--s6);
+  }
+
+}
+
+/* Phones use a single reading column and a consistent card gutter. */
+@media (max-width: 760px) {
+  .section.section { display: block; min-height: 0; padding-block: 72px 0; }
+  .fig { gap: 24px; margin-top: 32px; }
+  .taught { padding: 20px; }
+  .cardHead { font-size: 13px; line-height: 1.5; }
+  .lessons { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+  .lesson { gap: 8px; margin-inline: 0; padding: 12px; }
+  .looks { font-size: 16px; line-height: 1.4; }
+  .taughtBy { flex-wrap: wrap; font-size: 13px; line-height: 1.5; }
+  .cardFoot { margin-top: 16px; padding-top: 16px; font-size: 14px; line-height: 1.6; }
+  .preview { font-size: 12px; }
+  .next { padding-bottom: 20px; }
+  .cardBar { padding: 12px 20px 8px; }
+  .again { min-height: 34px; padding: 6px 0 6px 8px; font-size: 14px; }
+  .taskChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-inline: 20px; }
+  .taskChoices button { min-height: 34px; padding: 6px 8px; font-size: 14px; line-height: 1.4; }
+  .composer { margin: 16px 20px 0; padding: 14px; font-size: 16px; line-height: 1.5; }
+  .partsWrap { margin: 16px 8px 0; }
+  .part { grid-template-columns: 10px minmax(0, 1fr) auto; padding-inline: 12px; font-size: 14px; }
+  .size { font-size: 12px; }
+  .note { display: none; }
+  .flag { gap: 12px; margin: 20px 20px 0; padding: 20px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; font-size: 15px; line-height: 1.55; }
+  .fig[data-answer] .flag { box-shadow: none; }
+  .composer { border-radius: var(--radius-inset, 8px); }
+  .flagTag { font-size: 13px; }
+  .flagged { padding: 0; border-radius: 0; background: transparent; color: var(--ink); }
+  .sources { gap: 16px; margin-block: 4px; }
+  .sourcePath { display: grid; gap: 4px; margin-bottom: 8px; font-size: 13px; }
+  .quote { padding-left: 12px; }
+  .answers { display: flex; flex-wrap: wrap; gap: 12px 8px; width: 100%; margin-top: 8px; }
+  .answer { min-height: 34px; padding: 6px 10px; font-size: 14px; }
+  .said { font-size: 14px; line-height: 1.5; }
+  .briefFoot { display: none; }
+}
+
+/* With less motion, it's simply there, lit, and nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .fig[data-scan="armed"] .beam,
+  .fig[data-scan="armed"] .flag {
+    opacity: 1;
+    translate: 0 calc(var(--target) * var(--row-h));
+  }
+
+  .fig[data-scan="armed"] .flag {
+    translate: none;
+  }
+
+  .fig[data-scan="play"] .beam,
+  .fig[data-scan="play"] .guide,
+  .fig[data-scan="play"] .flag {
+    animation: none;
+  }
+
+  .beam,
+  .flag,
+  .again,
+  .answer {
+    transition: none;
+  }
+}

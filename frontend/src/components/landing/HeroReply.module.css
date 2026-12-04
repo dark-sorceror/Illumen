@@ -1,0 +1,136 @@
+/* One reply in a terminal, footnoted. The window keeps the demo window's
+   edge and shadow; its ground is a shade darker, as a terminal is. */
+.reply {
+  display: grid;
+  grid-template-rows: 36px minmax(0, 1fr);
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--paper) 72%, #000);
+  box-shadow:
+    0 0 0 1px var(--line-2),
+    var(--e3);
+  text-align: left;
+  transition: opacity 400ms var(--ease);
+}
+.reply[data-faded] { opacity: 0; }
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  background: var(--paper-2);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.bar i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+.bar span {
+  margin-left: 12px;
+  overflow: hidden;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.body {
+  padding: 26px 28px 30px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.body p { margin: 0; }
+.prompt { color: var(--ink-3); }
+.prompt b { font-weight: 400; color: var(--ink); }
+
+/* The reply itself, set large enough to read from the copy's side. */
+.said {
+  display: grid;
+  grid-template-columns: 1.6ch minmax(0, 1fr);
+  margin-top: 16px !important;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.55vw, 21px);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.said::before {
+  content: "⏺";
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 2.4;
+}
+.fn {
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 0% 2px no-repeat;
+  transition: background-size 600ms var(--ease) var(--d, 0s);
+}
+.fn sup {
+  font-family: var(--font-mono);
+  font-size: 0.6em;
+  color: var(--c);
+  opacity: 0;
+  transition: opacity 400ms var(--ease) var(--d, 0s);
+}
+.said[data-lit] .fn { background-size: 100% 2px; }
+.said[data-lit] .fn sup { opacity: 1; }
+
+/* The footnotes, printed under the reply. */
+.receipt {
+  display: grid;
+  gap: 7px;
+  margin-top: 22px;
+  padding: 14px 0 0 1.6ch;
+  border-top: 1px dashed var(--line-2);
+  font-size: 13px;
+}
+.head { color: var(--live-ink); }
+.receipt ol { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.receipt li,
+.unused {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 400ms var(--ease) var(--d, 0s),
+    transform 400ms var(--ease) var(--d, 0s),
+    background-color 400ms var(--ease);
+}
+.receipt li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 12.5em) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 3px;
+}
+.receipt[data-printed] li,
+.receipt[data-printed] .unused { opacity: 1; transform: none; }
+.receipt li b { font-weight: 400; color: var(--c); }
+.receipt li span { color: var(--ink); }
+.receipt li small { font-size: 12.5px; color: var(--ink-3); transition: color 400ms var(--ease); }
+.receipt li[data-back] { background: color-mix(in oklab, var(--c-you) 12%, transparent); }
+.receipt li[data-back] small { color: var(--c-you); }
+.unused { color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .body { padding: 18px 16px 22px; font-size: 13px; }
+  .said { font-size: 17px; }
+  .receipt li { grid-template-columns: 2ch minmax(0, 1fr); row-gap: 0; }
+  .receipt li small { grid-column: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reply,
+  .fn,
+  .fn sup,
+  .receipt li,
+  .unused { transition: none; }
+}

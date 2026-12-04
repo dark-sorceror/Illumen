@@ -2,17 +2,15 @@
 
 import { type RefObject, useEffect, useRef } from "react";
 import { reducedMotion } from "./motion";
+import { observePageScroll } from "./pageScroll";
 import { landAt, pickStep } from "./stepLine";
 
 /** A phone, where the story's figure sits over its steps rather than beside
  * them: StorySection.module.css's own width. */
 export const NARROW = "(max-width: 900px)";
-/** Too short a screen to read beside or under the figure (a phone on its
- * side, a short window): the story stays as it was, with nothing pinned,
- * and a step is chosen by its button, not the scroll. The stylesheet's own
- * query, word for word; it pins the figure at its exact negation,
- * `(height > 480px)`, so no height falls between. */
-export const UNPINNED = "(max-height: 480px)";
+/** Short screens leave the figure unpinned and choose steps by button.
+ * Taller screens keep the scroll-driven walkthrough. */
+export const UNPINNED = "(max-height: 620px), (max-width: 760px) and (max-height: 700px)";
 
 /** The story's parts the scroll is read from. */
 export type StoryParts = {
@@ -23,14 +21,13 @@ export type StoryParts = {
 
 /** Which of the story's steps the reader is on, from 0, told to `onStep`
  * as it changes: the last whose words have reached a line across the screen
- * (pickStep, in stepLine.ts). Beside the figure a step's middle counts;
- * where the figure pins over the steps, a step's top, a fixed distance below
- * the figure's real bottom. `first` is true for the first choice after the
+ * (pickStep, in stepLine.ts). Beside the figure a step's middle counts, at
+ * the middle of the figure where it pins; where the figure pins over the
+ * steps, a step's top, a fixed distance below the figure's real bottom. `first` is true for the first choice after the
  * page opens or the figure pins again, which the figure takes without
  * travelling there. It listens to the scroll only while the story is near,
- * and not at all where the figure doesn't pin. It reads on the scroll event
- * itself, which a browser sends once a frame, so it keeps no frame of its
- * own. The figure's height goes on the story as --stage-h, so a step that
+ * and not at all where the figure doesn't pin. It coalesces page scroll and resize measurements into one frame,
+ * ignoring scrolls inside the chat and terminal. The figure's height goes on the story as --stage-h, so a step that
  * focus scrolls to lands under it. */
 export function useActiveStep(
   { story: storyRef, steps: stepRefs, stage: stageRef }: StoryParts,
@@ -62,6 +59,7 @@ export function useActiveStep(
         heights: boxes.map((box) => box?.height ?? 0),
         vh: window.innerHeight,
         pinnedBottom: narrow.matches && stage ? stage.getBoundingClientRect().bottom : null,
+        figure: stage?.offsetHeight ?? 0,
         current: chosen,
       });
       if (next === chosen) return;
@@ -69,19 +67,11 @@ export function useActiveStep(
       chosen = next;
       tell.current(next, first);
     };
-    // Captured on the document, so it hears the landing's own scroller
-    // (page.module.css), which the document's scroll never moves.
-    let listening = false;
+    // Listen only to the landing scroller, not the nested demonstrations.
+    let stopListening: (() => void) | null = null;
     const listen = (on: boolean) => {
-      if (on === listening) return;
-      listening = on;
-      if (on) {
-        document.addEventListener("scroll", pick, { passive: true, capture: true });
-        window.addEventListener("resize", pick);
-      } else {
-        document.removeEventListener("scroll", pick, { capture: true });
-        window.removeEventListener("resize", pick);
-      }
+      if (on && !stopListening) stopListening = observePageScroll(story, pick);
+      else if (!on && stopListening) { stopListening(); stopListening = null; }
     };
     pick();
     if (typeof IntersectionObserver === "undefined") {
@@ -128,14 +118,21 @@ export function glideToStep(i: number, { story: storyRef, steps: stepRefs, stage
   // window's.
   const pinTop = (scroller?.getBoundingClientRect().top ?? 0) + (parseFloat(getComputedStyle(stage).top) || 0);
   const box = step.getBoundingClientRect();
+  // Phone step placeholders follow the complete sticky stage. Their first
+  // edge recovers its natural origin even while the stage itself is pinned;
+  // the section origin also includes the introduction above the card.
+  const firstTop = window.matchMedia("(max-width: 760px)").matches
+    ? stepRefs.current[0]?.getBoundingClientRect().top : undefined;
   const top = landAt({
     top: box.top,
     height: box.height,
     vh: window.innerHeight,
     pinnedBottom: window.matchMedia(NARROW).matches ? pinTop + stage.offsetHeight : null,
-    storyTop: story.getBoundingClientRect().top,
+    figure: stage.offsetHeight,
+    storyTop: firstTop === undefined ? story.getBoundingClientRect().top : firstTop - stage.offsetHeight,
     pinTop,
     scrollTop: scroller ? scroller.scrollTop : window.scrollY,
+    first: i === 0,
   });
   const behavior: ScrollBehavior = reducedMotion() ? "auto" : "smooth";
   if (scroller) scroller.scrollTo({ top, behavior });

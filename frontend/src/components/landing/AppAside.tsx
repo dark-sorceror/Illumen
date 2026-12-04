@@ -1,16 +1,18 @@
 "use client";
 
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { memo, type CSSProperties, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import kit from "@/app/(landing)/page.module.css";
 import { FINAL, GONE, type GoneId, kText, TURN_ADDED } from "./appChat";
 import { AppIcon, cx, Room } from "./AppParts";
 import { TURNS, TYPED_REPLY } from "./appPlay";
 import styles from "./AppDrawing.module.css";
+import { briefFor, currentRun, feedbackLine, type BriefAction, type BriefState } from "./taskBrief";
 
-export type AsideTab = "overview" | "sees" | "forgotten" | "agents";
+export type AsideTab = "overview" | "task" | "sees" | "forgotten" | "agents";
 
 const TABS: { id: AsideTab; label: string }[] = [
   { id: "overview", label: "Overview" },
+  { id: "task", label: "Task" },
   { id: "sees", label: "What it sees" },
   { id: "forgotten", label: "Forgotten" },
   { id: "agents", label: "Agents" },
@@ -32,15 +34,15 @@ const SEES = [
   { what: "Its work", about: "3 files, 3 test runs, its replies", hue: "var(--c-work)", w: "100%", n: `${WORK}k` },
 ];
 
-function Helper({ got, note, quote }: { got: string; note: string; quote: ReactNode }) {
+function Subagent({ got, note, quote }: { got: string; note: string; quote: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <button type="button" className={styles.helper} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-      <span className={styles.hTop}>
+    <button type="button" className={styles.subagent} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <span className={styles.subTop}>
         <b>Explore</b>
         <small>{got}</small>
       </span>
-      <span className={styles.hNote}>{note}</span>
+      <span className={styles.subNote}>{note}</span>
       <span className={styles.quote} hidden={!open}>
         {quote}
       </span>
@@ -50,12 +52,14 @@ function Helper({ got, note, quote }: { got: string; note: string; quote: ReactN
 
 /** The Context panel beside the chat: four tabs (arrow keys move between
  * them), each a view of what Claude Code reads. */
-export default function AppAside({
+function AppAside({
   open,
   forgotten,
   tab,
   onTab,
   onClose,
+  brief,
+  onBrief,
 }: {
   open: boolean;
   /** What you typed that's still not in what it reads. */
@@ -63,8 +67,12 @@ export default function AppAside({
   tab: AsideTab;
   onTab: (tab: AsideTab) => void;
   onClose: () => void;
+  brief: BriefState;
+  onBrief: (action: BriefAction) => void;
 }) {
   const tabs = useRef<Partial<Record<AsideTab, HTMLButtonElement | null>>>({});
+  const taskBrief = briefFor("app", brief);
+  const ran = currentRun(brief);
 
   function onKey(e: KeyboardEvent<HTMLButtonElement>, i: number) {
     const n = TABS.length;
@@ -163,6 +171,39 @@ export default function AppAside({
           </div>
         </div>
 
+        <div {...panel("task")}>
+          <span className={kit.label}>{ran ? "Example request · recorded context" : "Prepare context · interactive concept"}</span>
+          <div className={styles.popFoot} role="group" aria-label="Prepare a working context">
+            <button type="button" className={cx(kit.btn, kit.btnSm)} aria-pressed={brief.target === "task"} onClick={() => onBrief({ target: "task" })}>Next task</button>
+            <button type="button" className={cx(kit.btn, kit.btnSm)} aria-pressed={brief.target === "reviewer"} onClick={() => onBrief({ target: "reviewer" })}>Reviewer</button>
+          </div>
+          <b>{taskBrief.title}</b>
+          <p className={styles.smallPrint}>{feedbackLine(brief)}</p>
+          <p className={styles.smallPrint}>{taskBrief.why}</p>
+          {ran && <p className={styles.smallPrint}>Project rules stay included. {ran.included ? `${ran.sources.length} selected excerpts added.` : "The suggested brief was skipped; none of its excerpts were added."}</p>}
+          {ran?.rules.map(rule => <div className={cx(styles.goneItem, styles.back)} key={rule}><span className={kit.label}>Project rule</span><q>{rule}</q></div>)}
+          {(ran ? ran.sources : taskBrief.sources).map(source => (
+            <div className={cx(styles.goneItem, styles.back)} key={source.name}>
+              <span className={kit.label}>{source.name}</span>
+              <q>{source.quote}</q>
+            </div>
+          ))}
+          <p className={styles.smallPrint}>Left out: {taskBrief.leftOut}.</p>
+          <div className={styles.popFoot}>
+            <button type="button" className={cx(kit.btn, kit.btnSm)} disabled={Boolean(ran) || brief.choices[brief.target] === "use"} onClick={() => onBrief({ choice: "use" })}>
+              {ran ? "Example request recorded" : brief.choices[brief.target] === "use" ? "✓ Brief queued" : `Use brief · ${taskBrief.tokens} tokens`}
+            </button>
+            <button type="button" className={cx(kit.btn, kit.btnSm)} disabled={Boolean(ran) || brief.choices[brief.target] === "skip"} onClick={() => onBrief({ choice: "skip" })}>Skip this task</button>
+          </div>
+          <p className={styles.smallPrint} role="status">
+            {ran ? ran.result : brief.choices[brief.target] === "use" ? `Queued for ${brief.target === "reviewer" ? "the reviewer’s separate context" : "your next task"}. Nothing sent.`
+              : brief.choices[brief.target] === "skip" ? "Skipped for this task. Existing context stays unchanged."
+                : "Suggested from project rules and prior work. Review before adding; the current chat stays as it is."}
+          </p>
+          {!ran && brief.choices[brief.target] !== null && <button type="button" className={cx(kit.btn, kit.btnSm)} onClick={() => onBrief({ run: true })}>Run scripted task <AppIcon name="right" small /></button>}
+          {ran && brief.taskIndex === 0 && <button type="button" className={cx(kit.btn, kit.btnSm)} onClick={() => onBrief({ next: true })}>Try a related task</button>}
+        </div>
+
         <div {...panel("forgotten")}>
           <span className={kit.label}>Typed by you, not in what it reads now</span>
           {GONE.filter((g) => forgotten.includes(g.id)).map((g) => (
@@ -174,8 +215,8 @@ export default function AppAside({
         </div>
 
         <div {...panel("agents")}>
-          <span className={kit.label}>3 helpers · what each was handed and sent back</span>
-          <Helper
+          <span className={kit.label}>3 subagents · what each was handed and sent back</span>
+          <Subagent
             got="got 1.9k · back 420"
             note="Find where the upload retry delay is set."
             quote={
@@ -185,21 +226,23 @@ export default function AppAside({
               </>
             }
           />
-          <Helper
+          <Subagent
             got="got 1.6k · back 880"
             note="List every test that waits on a real timer."
             quote='Came back: "Three: upload, resume and the progress bar test. Only upload waits on the retry."'
           />
-          <Helper
+          <Subagent
             got="got 1.4k · back 310"
             note="Check the history of retry.ts."
             quote='Came back: "Last changed in March, when the delay went from 100 to 200 ms."'
           />
           <p className={styles.smallPrint}>
-            Counted from each note, word for word. Most helpers see only their note, not your chat.
+            Counted from each note, word for word. Most subagents see only their note, not your chat.
           </p>
         </div>
       </div>
     </div>
   );
 }
+
+export default memo(AppAside);

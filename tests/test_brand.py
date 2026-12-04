@@ -1,4 +1,4 @@
-"""The illumen brand's base on the landing: its tokens in both palettes, the
+"""The illumen brand's base on the landing: its tokens, the
 mark, Sora bundled with the page, and the page's name."""
 from __future__ import annotations
 
@@ -9,21 +9,11 @@ SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 LANDING = SRC / "app" / "(landing)"
 CSS = (LANDING / "globals.css").read_text()
 
-LIGHT = {
-    "--paper": "#fbf8f4", "--paper-2": "#f4efe8", "--surface": "#ffffff", "--fill": "#f1ece5", "--fill-2": "#e7e1d8",
-    "--ink": "#1f2433", "--ink-2": "#4c5266", "--ink-3": "#6a7085",
-    "--line": "rgba(31, 36, 51, 0.09)", "--line-2": "rgba(31, 36, 51, 0.17)",
-    "--live": "#ff8f66", "--live-ink": "#b34a1d", "--live-wash": "rgba(255, 143, 102, 0.16)",
-    "--gone": "#d0314a", "--gone-ink": "#b42339", "--gone-wash": "rgba(208, 49, 74, 0.08)",
-    "--faded": "rgba(31, 36, 51, 0.56)", "--scrim": "rgba(20, 24, 36, 0.28)",
-}
 DARK = {
-    "--paper": "#121110", "--paper-2": "#0d0c0b", "--surface": "#1b1a18", "--fill": "#252321", "--fill-2": "#302e2b",
+    "--paper": "#121110", "--paper-2": "#191715", "--surface": "#201e1b",
     "--ink": "#f5f0ea", "--ink-2": "#cbc5bd", "--ink-3": "#a09a92",
-    "--line": "rgba(245, 240, 234, 0.09)", "--line-2": "rgba(245, 240, 234, 0.18)",
-    "--live": "#ffa07d", "--live-ink": "#ffb595", "--live-wash": "rgba(255, 160, 125, 0.14)",
-    "--gone": "#ff5f74", "--gone-ink": "#ff8a99", "--gone-wash": "rgba(255, 95, 116, 0.12)",
-    "--faded": "rgba(245, 240, 234, 0.52)", "--scrim": "rgba(0, 0, 0, 0.5)",
+    "--live": "#ffa07d", "--live-ink": "#ffb595",
+    "--gone": "#ff7186", "--gone-ink": "#ff9dab",
 }
 RIM = "M12.51 21.79A22 22 0 1 1 42.21 51.49A21 21 0 1 0 12.51 21.79Z"
 DISC = "M10.07 30.32A18.5 18.5 0 1 1 33.68 53.93A22 22 0 0 1 10.07 30.32Z"
@@ -43,12 +33,10 @@ def _has(block: str, tokens: dict[str, str]) -> list[str]:
     return [k for k, v in tokens.items() if not re.search(rf"(?<![\w-]){re.escape(k)}:\s*{re.escape(v)};", block)]
 
 
-def test_the_light_palette_is_paper_and_ink():
-    assert _has(_block(CSS.index(":root {")), LIGHT) == []
-
-
-def test_the_dark_palette_is_warm_black():
-    assert _has(_block(CSS.index("@media (prefers-color-scheme: dark)")), DARK) == []
+def test_the_production_palette_is_warm_black():
+    assert _has(_block(CSS.index(":root {")), DARK) == []
+    assert "color-scheme: dark" in CSS
+    assert "prefers-color-scheme" not in CSS
 
 
 def test_no_earlier_colour_is_left_in_the_palettes():

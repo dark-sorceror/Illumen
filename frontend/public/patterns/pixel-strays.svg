@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+<!-- Original, deterministic grid-aligned points. Used only as an alpha mask. -->
+<path fill="white" d="M119 103h2v2h-2zM487 103h2v2h-2zM103 167h2v2h-2zM327 183h2v2h-2zM407 199h2v2h-2zM135 215h2v2h-2zM295 215h2v2h-2zM359 215h2v2h-2zM503 231h2v2h-2zM199 247h2v2h-2zM503 343h2v2h-2zM471 359h2v2h-2zM55 407h2v2h-2zM103 407h2v2h-2zM39 503h2v2h-2zM71 503h2v2h-2z"/>
+<path fill="white" d="M422.5 54.5h3v3h-3z"/>
+</svg>

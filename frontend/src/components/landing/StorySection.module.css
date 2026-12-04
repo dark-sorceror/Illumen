@@ -1,17 +1,71 @@
-/* The story: one chat in five steps, with the guess. The kit (buttons, the
-   meter, the section head) is page.module.css's. */
+/* How it works: the context as one object, in four steps. The section's
+   head and the steps sit in the left column (on a phone, above and under
+   the figure); the figure is a card with a row for each part the model
+   reads, and the step chooses what it shows. The kit (buttons, chips, the
+   head's type) is page.module.css's. */
 .story {
+  --story-intro-drop: 48px;
+  /* The card's sizes, and its height summed from them, so the figure can
+     pin it in the middle of the window: the head (its padding and the 28 px
+     ring), the list (its 6 px padding and room for seven rows, the most any
+     step shows), the tray, and the foot (its padding and the 32 px Next).
+     The card's own rules take their sizes from these. */
+  --head-pad: 16px;
+  --row-pad: 9px;
+  --row-line: 22px;
+  --tray-h: 84px;
+  --foot-top: 12px;
+  --foot-end: 14px;
+  --card-h: calc(
+    2 * var(--head-pad) + 28px + 12px + 7 * (2 * var(--row-pad) + var(--row-line)) + var(--tray-h) +
+      var(--foot-top) + var(--foot-end) + 32px
+  );
+  /* One row's height, for what's drawn over the rows: the reading line and
+     the cache line. */
+  --row-h: calc(2 * var(--row-pad) + var(--row-line));
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--s7);
-  margin-top: var(--s7);
   align-items: start;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
 }
 
 @media (max-width: 900px) {
   .story {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s5);
+  }
+}
+
+/* The left column: the section's head, then the steps. It runs the story's
+   whole height, so the steps can stick in it where nothing pins. */
+.lead {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+/* The head: kicker, H2 and lede, beside the card rather than centred above
+   it, so this section opens unlike the others. */
+.head {
+  margin-bottom: var(--s6);
+}
+
+/* Each sentence starts its own line. */
+.title > span {
+  display: block;
+}
+
+/* In the column beside the card, a size at which each sentence fits on
+   its line. */
+@media (width > 900px) {
+  .head .title {
+    font-size: min(var(--fs-h2), 3.6vw);
   }
 }
 
@@ -60,9 +114,10 @@
 }
 
 .stepper b {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .stepper span:last-child {
@@ -89,9 +144,9 @@
 }
 
 /* A phone too short to read under the figure (on its side), where nothing
-   pins: the steps are a row of pills, with the step's words above the
-   figure. */
-@media (max-width: 900px) and (max-height: 480px) {
+   pins: the steps are a row of pills under the head, with the step's words
+   above the figure. */
+@media (max-width: 900px) and (max-height: 620px) {
   .stepper {
     position: static;
     flex-direction: row;
@@ -116,8 +171,10 @@
   }
 
   .stepper b {
+    font-family: inherit;
     font-size: var(--fs-ui);
     font-weight: 500;
+    letter-spacing: 0;
   }
 
   .stepper [aria-current="step"] span:last-child {
@@ -136,7 +193,12 @@
   color: var(--ink-2);
 }
 
+/* The card. --pad is its inner margin; the reading line runs in the gutter
+   it leaves left of the swatches. --tok is the width of a row's count. */
 .fig {
+  --pad: 24px;
+  --tok: 48px;
+  position: relative;
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow:
@@ -145,17 +207,50 @@
   overflow: hidden;
 }
 
-.figTop {
+/* A step it doesn't travel to (the first after the page opens, or any with
+   reduced motion): every part is simply in its new place. */
+.still,
+.still *,
+.still *::before,
+.still *::after {
+  transition: none !important;
+}
+
+.still .swap,
+.still .changed,
+.still .wirePath,
+.still .wireEnd {
+  animation: none;
+}
+
+.figHead {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 20px 14px;
+  gap: var(--s3);
+  padding: var(--head-pad) var(--pad);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.figName {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.total {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
 }
 
 /* the ring: how full, as an arc */
 .ring {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   flex: none;
   transform: rotate(-90deg);
   color: var(--ink);
@@ -164,184 +259,137 @@
 .trk {
   fill: none;
   stroke: var(--fill-2);
-  stroke-width: 3.2;
+  stroke-width: 3.6;
 }
 
 .arc {
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.2;
+  stroke-width: 3.6;
   stroke-linecap: round;
   transition: stroke-dasharray 700ms var(--ease);
 }
 
-.big {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.play .arc {
+  transition-duration: 1100ms;
 }
 
-.big b {
+/* The count keeps the room its widest value takes (9.9k), so the ring
+   beside it holds still as it counts. */
+.sum {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--ink);
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 
-.big span {
-  color: var(--ink-3);
-  font-size: var(--fs-ui);
-}
-
-.who {
-  margin-left: auto;
-  text-align: right;
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-  line-height: 1.4;
-}
-
-.meter {
-  margin: 0 20px;
-}
-
-.tick {
-  position: absolute;
-  left: 92%;
-  top: -5px;
-  bottom: -5px;
-  border-left: 1px dashed var(--ink-3);
-}
-
-.tick span {
-  position: absolute;
-  top: 12px;
-  right: 4px;
-  font-size: 11px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.figBody {
+/* The rows, and what's drawn over them: the reading line (It re-reads
+   everything) and the cache line (Fix it). */
+.list {
   position: relative;
-  height: 430px;
-  margin-top: 30px;
-  padding: 0 20px;
+}
+
+/* The parts, one row each, in reading order. The list keeps room for all
+   seven; where fixing takes one out, the rows under it close up, and the
+   room it took goes to the tray under them (.roomy), so the card keeps its
+   height. */
+.parts {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  min-height: calc(12px + 7 * var(--row-h));
+  transition: min-height 420ms var(--ease);
+}
+
+/* A part taken out: the list gives up its row as the row folds away, in
+   step with it, and the tray takes it. */
+.roomy .parts {
+  min-height: calc(12px + 6 * var(--row-h));
+  transition-delay: 450ms;
+}
+
+/* A row folds away (and unfolds again) by its grid row, so the rows under
+   it close up as it goes. */
+.row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 420ms var(--ease),
+    opacity 240ms var(--ease);
+}
+
+.rowIn {
+  min-height: 0;
   overflow: hidden;
 }
 
-.figBody::before {
-  content: "";
-  position: absolute;
-  inset: 0 1px auto;
-  height: 40px;
-  background: linear-gradient(var(--surface), transparent);
-  z-index: 2;
-  pointer-events: none;
+.row.gone {
+  grid-template-rows: 0fr;
   opacity: 0;
-  transition: opacity var(--slow) var(--ease);
 }
 
-.figBody.over::before {
-  opacity: 1;
-}
-
-.tx {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: transform 700ms var(--ease);
-}
-
-.tx[hidden],
-.typed[hidden] {
-  display: none;
-}
-
-.txYou {
-  align-self: flex-end;
-  max-width: 84%;
-  padding: 7px 13px;
-  border-radius: 16px;
-  background: var(--fill);
+/* Name, note, bar, count. The names are short, so the note has the room. */
+.rowBox {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 10px 7.5em minmax(0, 1fr) clamp(56px, 20%, 132px) var(--tok);
+  align-items: center;
+  column-gap: 12px;
+  padding: var(--row-pad) var(--pad);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: var(--row-line);
 }
 
-.txWork {
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--k);
+  transition:
+    box-shadow var(--slow) var(--ease),
+    opacity 300ms var(--ease);
+}
+
+.name {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.txSum {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 13.5px;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-
-.txSum b {
-  display: block;
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
+  min-width: 0;
+  color: var(--ink);
   font-weight: 500;
-  margin-bottom: 2px;
+  transition: color var(--slow) var(--ease);
 }
 
-/* where Claude Code summarised */
-.seamLine {
+.name > span:first-child,
+.noteText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.seamLine::before,
-.seamLine::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line-2);
-}
-
-.seamBtn {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 8px;
-  max-width: 100%;
-  min-height: 32px;
-  padding: 4px 12px;
-  border-radius: var(--r-full);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--ink-2);
-  font-size: var(--fs-ui);
-}
-
-.seamBtn .seamFig {
+  min-width: 0;
   color: var(--ink-3);
+  font-size: var(--fs-meta);
+  transition: color var(--slow) var(--ease);
 }
 
-.tx .isNew {
-  animation: in 420ms var(--ease) var(--d, 0ms) both;
+/* A note that changes (the rewrite, the quoted line) comes in fresh. */
+.swap {
+  animation: note-in 360ms var(--ease) both;
 }
 
-@keyframes in {
+@keyframes note-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
 
   to {
@@ -350,125 +398,685 @@
   }
 }
 
-.typed {
-  position: absolute;
-  inset: 0 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 12px;
-  overflow-y: auto;
-  /* A row Tab (or a redraw) scrolls to stops above the fade, not under it. */
-  scroll-padding-bottom: 20px;
-}
-
-/* Where the list runs on below, its foot fades into the figure: a fade that
-   rides the bottom edge while there's more, and comes to rest under the last
-   row, out of sight, at the end. */
-.typed::after {
-  content: "";
-  position: sticky;
-  bottom: 0;
-  flex: none;
-  height: 20px;
-  margin-top: -8px;
-  background: linear-gradient(transparent, var(--surface));
-  pointer-events: none;
-}
-
-.q {
-  font-size: var(--fs-ui);
-  color: var(--ink-2);
-  margin-bottom: 4px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-}
-
-.q > button {
-  height: 26px;
-  margin-left: auto;
-}
-
-.pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
+/* Quoted words, in the answer and in the card alike: code, lit once the
+   line between them is drawn. */
+.quote {
+  padding: 1px 4px;
+  border-radius: 4px;
   background: var(--fill);
-  border: 0;
-  text-align: left;
-  font-size: 14px;
-  line-height: 1.4;
-  cursor: pointer;
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px transparent;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  line-height: 1;
   transition:
-    background var(--fast) var(--ease),
-    box-shadow var(--fast) var(--ease),
+    background var(--slow) var(--ease),
     color var(--slow) var(--ease);
 }
 
-button.pick:hover {
-  background: var(--fill-2);
+.ln {
+  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
-.pick[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-  background: var(--surface);
+.quote.lit {
+  background: var(--live-wash);
+  color: var(--live-ink);
 }
 
-.pick .t {
-  flex: 1 1 200px;
+/* Its size: a bar, as long as its share of the largest part, and a count. */
+.bar {
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 300ms var(--ease);
 }
 
-.res {
-  font-size: var(--fs-meta);
+.bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--k);
+  transition: width 600ms var(--ease) calc(var(--i) * 40ms);
+}
+
+.tok {
+  text-align: right;
+  color: var(--ink-2);
+  font-size: var(--fs-ui);
+  opacity: 0;
+  transition:
+    opacity 300ms var(--ease) calc(var(--i) * 40ms + 150ms),
+    color var(--slow) var(--ease);
+}
+
+.sized .bar,
+.sized .tok {
+  opacity: 1;
+}
+
+.sized .bar i {
+  width: calc(var(--w) * 100%);
+}
+
+/* A part the latest answer drew on, or one the reader changed, is lit from
+   the left. */
+.rowBox::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, var(--live-wash), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease);
+}
+
+.drew .rowBox::before {
+  opacity: 1;
+  transition-delay: 500ms;
+}
+
+.drew .swatch {
+  box-shadow: 0 0 0 3px var(--live-wash);
+}
+
+/* Fix it: the two parts the suggestion quotes, lit while it waits. */
+.cited .rowBox::before {
+  opacity: 1;
+}
+
+/* It re-reads everything: a line down the gutter, top to bottom, the way it
+   reads. */
+.reading {
+  position: absolute;
+  left: calc(var(--pad) / 2);
+  top: calc(6px + var(--row-h) / 2);
+  bottom: calc(6px + var(--row-h) / 2);
+  border-left: 1px solid var(--ink-3);
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: top;
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease),
+    transform 700ms var(--ease);
+}
+
+.reading::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid var(--ink-3);
+  border-bottom: 1px solid var(--ink-3);
+  transform: rotate(45deg);
+}
+
+.reading.on {
+  opacity: 1;
+  transform: none;
+  transition-delay: 300ms;
+}
+
+.play .reading.on {
+  transition-delay: 900ms;
+}
+
+/* Taken out: struck through, then folded away. */
+.rowBox::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--pad) - 4px);
+  right: calc(var(--pad) - 4px);
+  top: 50%;
+  height: 1px;
+  background: var(--ink-2);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms var(--ease);
+}
+
+.out .rowBox::after {
+  transform: scaleX(1);
+}
+
+.out .name,
+.out .tok {
   color: var(--ink-3);
+}
+
+.row.out {
+  transition-delay: 450ms;
+}
+
+/* Rewritten: a pen by its name, its new words in full ink, lit. */
+.pen {
+  display: inline-flex;
+  flex: none;
+  color: var(--live-ink);
+  opacity: 0;
+  transform: scale(0.6) rotate(-20deg);
+  transition:
+    opacity 200ms var(--ease),
+    transform 300ms var(--ease);
+}
+
+.rewritten .pen {
+  opacity: 1;
+  transform: none;
+}
+
+.rewritten .note {
+  color: var(--ink);
+}
+
+.rewritten .rowBox::before {
+  opacity: 1;
+}
+
+/* Check it: the rewritten part, as the next request carries it, marked as
+   changed since the turn before. Its words and the mark take the room its
+   bar had, so both show whole. */
+.marked .note {
+  grid-column: span 2;
+}
+
+.marked .bar {
+  display: none;
+}
+
+.changed {
+  flex: none;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--live);
+  color: var(--live-ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  animation: note-in 360ms var(--ease) 300ms both;
+}
+
+/* The cache line, across the card at the first row read again: what's
+   above it stays cached, what's below is read again, uncached. It goes in
+   once the row taken out has folded away, and glides up a row when the
+   summary above it is rewritten. */
+.cache {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 0;
+  z-index: 1;
+  opacity: 0;
+  transform: translateY(calc(var(--cut) * var(--row-h)));
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease),
+    transform 420ms var(--ease);
+}
+
+.cache.on {
+  opacity: 1;
+  transition:
+    opacity 300ms var(--ease) 450ms,
+    transform 420ms var(--ease);
+}
+
+.cache::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--live);
+}
+
+/* Its two labels sit on the line, side by side in one small pill, just
+   left of the bars, so they cross no bar, word or count. */
+.tag {
+  position: absolute;
+  right: calc(var(--pad) + var(--tok) + clamp(56px, 20%, 132px) + 16px);
+  top: 0;
+  display: flex;
+  gap: 8px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--live);
+  transform: translateY(-50%);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.cached::after {
+  content: " \2191";
+}
+
+.uncached::before {
+  content: "\2193  ";
+}
+
+.cached {
+  color: var(--ink-3);
+}
+
+.uncached {
+  color: var(--live-ink);
+}
+
+/* The first time it comes into view, the rows stack in one by one, and
+   the reading line draws down beside them once they have. */
+.armed .row,
+.armed .panel.on {
+  opacity: 0;
+}
+
+.armed .reading {
+  opacity: 0;
+  transform: scaleY(0);
+}
+
+.play .row:not(.gone) {
+  animation: stack-in 420ms var(--ease) calc(var(--i) * 110ms) both;
+}
+
+.play .panel.on {
+  animation: stack-in 420ms var(--ease) 800ms both;
+}
+
+@keyframes stack-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Under the parts, one panel a step: how it reads them, the latest answer,
+   the fix illumen suggests and what the edits free and cost, and the next
+   turn's answer, how its work held up and the record. One height for the
+   first two; from Fix it on, the row the part taken out left as well, as
+   the list gives it up, so the card never changes size from step to step. */
+.tray {
+  position: relative;
+  height: var(--tray-h);
+  box-shadow: inset 0 1px 0 var(--line);
+  transition: height 420ms var(--ease);
+}
+
+.roomy .tray {
+  height: calc(var(--tray-h) + var(--row-h));
+  transition-delay: 450ms;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px var(--pad);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms var(--ease),
+    visibility 0s linear 200ms;
+}
+
+.panel.on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 320ms var(--ease) 300ms,
+    visibility 0s linear 300ms;
+}
+
+.answer.on {
+  transition-delay: 500ms;
+}
+
+.hint {
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
+}
+
+/* The answer: its words, the quote in them, and its receipt. */
+.answer {
+  justify-content: flex-start;
+  padding-top: 14px;
+}
+
+/* An answer's words wrap rather than lose their end. */
+.said {
+  flex: none;
+  color: var(--ink);
+  font-size: var(--fs-ui);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+}
+
+/* The line from the answer's quote up to the line it came from. */
+.wire {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wirePath {
+  fill: none;
+  stroke: var(--live);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 480ms var(--ease) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Its end lands on the source as the line arrives. */
+.wireEnd {
+  fill: var(--live);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: land 560ms var(--ease) both;
+}
+
+@keyframes land {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ledger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
+}
+
+.ledgerHead {
+  color: var(--ink-2);
+}
+
+.ledger b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ledger .plus {
+  color: var(--live-ink);
+}
+
+.dot {
+  color: var(--ink-3);
+}
+
+/* Fix it: illumen's suggestion, then what the edits free and re-read. The
+   panel keeps them at the tray's foot, so the ledger holds still while the
+   tray takes the room the part taken out left, and the suggestion keeps its
+   room above it, unseen until it's made. */
+.fix {
+  justify-content: flex-end;
+  gap: 10px;
+  padding-block: 10px 12px;
+}
+
+/* The suggestion: a judgment, not a fact read from the chat, so it's set
+   off by a dashed rule in the gutter, and says so. Once used, the rule is
+   solid. */
+.suggest {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity 200ms var(--ease),
+    transform 300ms var(--ease),
+    visibility 0s linear 200ms;
+}
+
+.suggest.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 320ms var(--ease),
+    transform 360ms var(--ease),
+    visibility 0s;
+}
+
+.suggest::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--pad) / -2);
+  top: 1px;
+  bottom: 1px;
+  border-left: 1.5px dashed var(--ink-3);
+}
+
+.used::before {
+  border-left-style: solid;
+  border-left-color: var(--live);
+}
+
+.sugHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sugTag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+}
+
+.sugTag b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Its one action, drawn as a small button: pressed, then used. */
+.use {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    transform 140ms var(--ease),
+    background var(--slow) var(--ease),
+    color var(--slow) var(--ease),
+    box-shadow var(--slow) var(--ease);
+}
+
+.use > span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.pick.isGone {
-  background: transparent;
-  color: var(--faded);
-  box-shadow: none;
-  border: 1px dashed var(--line-2);
-  padding: 8px 11px;
+.use.press {
+  transform: scale(0.94);
+  background: var(--fill-2);
 }
 
-.pick.isGone .res {
-  color: var(--gone-ink);
-}
-
-.pick.isBack {
-  color: var(--ink);
+.used .use {
   background: var(--live-wash);
-  border-color: transparent;
-}
-
-.pick.isBack .res {
+  box-shadow: none;
   color: var(--live-ink);
 }
 
-.done .pick {
-  cursor: default;
+/* What it rests on: each half of the judgment, then the words it quotes
+   from the part they're in. */
+.rest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  white-space: nowrap;
 }
 
-.result {
-  font-size: var(--fs-ui);
+.claim {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rest .ln {
+  flex: none;
+  margin-right: -4px;
+  color: var(--ink-3);
+}
+
+.rest .quote {
+  flex: none;
+}
+
+/* On a phone, each part's name stands for its half of the judgment. */
+.from {
+  display: none;
+  flex: none;
+  color: var(--ink-3);
+}
+
+/* Check it, the second way: the test it fixed, as its own run reports it. */
+.ran {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--ink-2);
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ran svg {
+  color: var(--ok);
+}
+
+/* Check it: the next turn's answer and what it drew on, as the latest
+   answer's are drawn, then how the test it fixed ran, then the record,
+   quietly: a dot for every turn on record, the one just sent lit. Where it
+   comes straight from a step before Fix it, it waits for the tray to take
+   the room the part taken out left. */
+.check {
+  gap: 5px;
+  padding-block: 4px;
+}
+
+.folds .check.on {
+  transition-delay: 870ms;
+}
+
+.turns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0;
+  transition: opacity 200ms var(--ease) calc(300ms + var(--t) * 30ms);
+}
+
+.check.on .dots i {
+  opacity: 0.5;
+}
+
+.check.on .dots .now {
+  background: var(--live);
+  opacity: 1;
 }
 
 .figFoot {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px 16px;
+  padding: var(--foot-top) var(--pad) var(--foot-end);
   box-shadow: inset 0 1px 0 var(--line);
   font-size: var(--fs-meta);
   color: var(--ink-3);
@@ -479,11 +1087,151 @@ button.pick:hover {
   flex: none;
 }
 
+/* A narrow card: each part's note follows its name on the same line, and
+   its bar runs under them both. */
+@media (max-width: 560px) {
+  .story {
+    --row-pad: 6px;
+    --row-line: 20px;
+  }
+
+  .fig {
+    --pad: 18px;
+  }
+
+  .rowBox {
+    grid-template-columns: 10px minmax(0, max-content) minmax(0, 1fr) 3.2em;
+    column-gap: 10px;
+    font-size: 13px;
+  }
+
+  .bar {
+    position: absolute;
+    left: calc(var(--pad) + 20px);
+    right: calc(var(--pad) + 3.2em + 10px);
+    bottom: 2px;
+    height: 2px;
+  }
+
+  /* "line 41" is just "41", with the word kept for a screen reader. */
+  .lnWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* What it frees and what it re-reads keep to one line, without the
+     ledger's head (kept for a screen reader) or a dot between them. */
+  .dot {
+    display: none;
+  }
+
+  .ledgerHead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* The suggestion's two halves go by the names of the parts they quote,
+     the words kept for a screen reader. */
+  .claim {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .from {
+    display: inline;
+  }
+
+  .sum {
+    font-size: 21px;
+  }
+
+  /* The bar runs under the row here, apart from the columns, so it stays,
+     and the mark keeps to the note's room: there it takes the place of the
+     rewritten words, which Fix it showed, kept for a screen reader. */
+  .marked .note {
+    grid-column: auto;
+  }
+
+  .marked .bar {
+    display: block;
+  }
+
+  .marked .noteText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .changed {
+    margin-left: 0;
+  }
+}
+
+/* A 320 px phone: the mark says just "changed", with the turn kept for a
+   screen reader, and the suggestion's button tightens so its label shows
+   whole beside it. */
+@media (max-width: 340px) {
+  .since {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sugHead {
+    gap: 8px;
+  }
+
+  .use {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+
+/* On a phone the bars run along the rows' feet: the pill sits over the
+   counts instead. */
+@media (max-width: 560px) {
+  .tag {
+    right: calc(var(--pad) - 6px);
+    font-size: 10px;
+    line-height: 14px;
+  }
+}
+
+/* Too narrow for the chat's name beside Next: just Next. And the
+   receipt's files keep to one line, without their icons. */
+@media (max-width: 400px) {
+  .figFoot > span {
+    display: none;
+  }
+
+  .receipt svg {
+    display: none;
+  }
+}
+
 /* Tall enough to read beside or under it, the figure pins while the steps
    scroll past, and the step whose words reach a line across the screen is
    the one it shows (useActiveStep.ts, whose UNPINNED is the negation of this
    query). Each step is a stretch of scroll, the stepper's own button in it. */
-@media (height > 480px) {
+@media (height > 620px) {
   .stepper {
     position: static;
     gap: 0;
@@ -496,6 +1244,9 @@ button.pick:hover {
     flex-direction: column;
     justify-content: center;
   }
+
+  /* Reach Inspect sooner; the remaining steps keep their reading space. */
+  .step:first-child { min-height: 24svh; }
 
   /* Each step keeps room for its words, shown on the step being read, so
      no step changes height as the reader passes it. */
@@ -513,23 +1264,274 @@ button.pick:hover {
     scroll-margin-top: 88px;
   }
 
+  /* Beside the steps, the card pins in the middle of the window under the
+     56 px nav, and never nearer the window's top than 88 px: where the
+     window is not much taller than the card, that is where it pins
+     (stepLine.ts's pinAt, whose line through the card's middle is where a
+     step switches on). */
   .stage {
     position: sticky;
-    top: 88px;
-  }
-
-  /* All of the figure stays in view while it's pinned. */
-  .figBody {
-    height: clamp(220px, calc(100svh - 300px), 430px);
+    top: max(88px, calc(var(--nav-height) + (100svh - var(--nav-height) - var(--card-h)) / 2));
   }
 }
 
-/* On a phone the figure pins under the nav, over the steps, which follow it
-   in the page with their words at their tops. Where the figure grows (Start
-   over can wrap its caption once more), the steps move with it: no scroll
-   anchoring holds them still under its new edge, so the line under it
-   (stepLine.ts) and the step on it move together. */
-@media (max-width: 900px) and (height > 480px) {
+/* The step's words beside the card: the steps, one dot each, then the
+   step being read. The four lie in one place, and the one being read
+   fades in there as the one before fades out, with nothing moving. */
+.words {
+  display: none;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* The opening intro and later step text swap on the active step, rather
+   than waiting for the intro to scroll out of the way. */
+.aside {
+  min-width: 0;
+  transition:
+    opacity 220ms var(--ease),
+    visibility 0s;
+}
+
+.aside.away {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms var(--ease),
+    visibility 0s linear 180ms;
+}
+
+.dial {
+  display: flex;
+  gap: 8px;
+}
+
+.dial button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.dial button:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.dial [aria-current="step"],
+.dial [aria-current="step"]:hover {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+/* The step numbers, and beside them the loop the last three make. */
+.dialRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/* Inspect → Fix → Check ↻, as one small pill in faint ink, with the step
+   being read lit. */
+.loop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.loop .arrow {
+  font-weight: 400;
+}
+
+.loopWord {
+  transition: color var(--fast) var(--ease);
+}
+
+.loopWord.on {
+  color: var(--ink);
+}
+
+.again {
+  font-weight: 400;
+  color: var(--live-ink);
+}
+
+/* Under the head, where the steps run under the card. Where they're shown
+   beside it, it's beside the step numbers instead. */
+.loopHead {
+  margin-top: var(--s4);
+}
+
+@media (width > 900px) and (height > 620px) {
+  .loopHead {
+    display: none;
+  }
+}
+
+.says {
+  display: grid;
+}
+
+/* Crossfade directly, without a separate wait before incoming text. */
+.say {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms var(--ease),
+    visibility 0s linear 180ms;
+}
+
+.say.on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms var(--ease),
+    visibility 0s;
+}
+
+.sayT {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.sayS {
+  margin-top: 14px;
+  max-width: 36ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* The opening intro pins just below the card's top. Later steps
+   replace it with their text; the unseen list keeps the scroll runway. */
+@media (width > 900px) and (height > 620px) {
+  .stepper,
+  .stepper [aria-current="step"] span:last-child {
+    visibility: hidden;
+  }
+
+  .lead {
+    grid-row: 1;
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  /* The intro and the scroll steps share one origin. Its text must not
+     add a second stretch of scroll before the first step can advance. */
+  .head,
+  .stepper { grid-area: 1 / 1; }
+
+  .head {
+    align-self: start;
+    z-index: 1;
+    position: sticky;
+    top: max(88px, calc(var(--nav-height) + (100svh - var(--nav-height) - var(--card-h)) / 2));
+    /* Lower the text without adding scroll distance before step two. */
+    translate: 0 var(--story-intro-drop);
+    transition: opacity 220ms var(--ease), visibility 0s;
+  }
+
+  .head.introAway {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease), visibility 0s linear 180ms;
+  }
+
+  .stage {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s7);
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .aside,
+  .fig {
+    pointer-events: auto;
+  }
+
+  /* Share the opening headline's height without moving the card. */
+  .aside { translate: 0 var(--story-copy-shift, 0px); }
+
+  .words {
+    display: flex;
+  }
+}
+
+/* A screen not much taller than one where it pins: the card tightens, so
+   all of it stays in view while it's pinned. */
+@media (max-height: 760px) {
+  .story {
+    --head-pad: 12px;
+    --row-pad: 6px;
+    --tray-h: 78px;
+    --foot-top: 8px;
+    --foot-end: 10px;
+  }
+
+  .check {
+    gap: 4px;
+  }
+
+  .fix {
+    gap: 8px;
+    padding-block: 9px 10px;
+  }
+
+  .suggest {
+    gap: 3px;
+  }
+}
+
+@media (max-height: 760px) and (max-width: 560px) {
+  .story {
+    --row-pad: 4px;
+  }
+}
+
+/* On a phone the head opens the section, then the figure pins under the
+   nav, over the steps, which follow it in the page with their words at
+   their tops. Where the figure grows (Start over can wrap its caption once
+   more), the steps move with it: no scroll anchoring holds them still under
+   its new edge, so the line under it (stepLine.ts) and the step on it move
+   together. */
+@media (max-width: 900px) and (height > 620px) {
   .story {
     display: flex;
     flex-direction: column;
@@ -538,39 +1540,33 @@ button.pick:hover {
     overflow-anchor: none;
   }
 
+  .lead {
+    display: contents;
+  }
+
+  .head {
+    order: -2;
+  }
+
+  /* Pinned, it hides the steps passing under it only where they could show
+     through: the strip between the nav and the card, and the card's rounded
+     corners. The steps keep to the card's own width, so beside it the
+     section's surface shows, and under it the steps fade from its edge. */
   .stage {
     order: -1;
-    top: calc(56px + env(safe-area-inset-top, 0px));
+    top: calc(var(--nav-height) + env(safe-area-inset-top, 0px));
     z-index: 5;
-    margin-inline: -24px;
-    padding: 8px 24px 12px;
+    padding: 8px 0 0;
     background: var(--paper);
   }
 
-  /* The steps fade as they pass under it. */
   .stage::after {
     content: "";
     position: absolute;
     inset: 100% 0 auto;
-    height: 16px;
+    height: 20px;
     background: linear-gradient(var(--paper), transparent);
     pointer-events: none;
-  }
-
-  /* The number keeps the room "88% full" takes (112 px), and no more, so as
-     it counts up from 6% the chat's name and model beside it don't wrap once
-     more and jolt the steps under the figure, and where they fit on two lines
-     at 88% (a 400 px phone), they still do. */
-  .big {
-    min-width: 7.5em;
-  }
-
-  /* On whole-pixel lines (17 px, not 12 px at 1.4), so the guess list below
-     sits on a whole pixel: a list on a fractional pixel swallows the first
-     swipe after script has scrolled it to its end (Put back's scrollIntoView,
-     or a focus scroll). */
-  .who {
-    line-height: 17px;
   }
 
   /* The story ends with its last step: the figure goes on up with the page
@@ -587,81 +1583,152 @@ button.pick:hover {
 
   /* A step that focus scrolls to lands under the figure, as measured. */
   .stepper button {
-    scroll-margin-top: calc(56px + env(safe-area-inset-top, 0px) + var(--stage-h, 50svh) + 12px);
-  }
-
-  .figBody {
-    height: clamp(120px, calc(100svh - 440px), 260px);
+    scroll-margin-top: calc(var(--nav-height) + env(safe-area-inset-top, 0px) + var(--stage-h, 50svh) + 12px);
   }
 }
 
-@media (max-width: 640px) and (height > 480px) {
-  .stage {
-    margin-inline: -16px;
-    padding-inline: 16px;
-  }
-}
-
-/* On a touch phone, a swipe that runs past the end of the guess's list,
-   before the answers show, stays in it rather than scroll the page on to
-   step 5, which would show them before you've picked. Only there: a
-   wheel over the list, a swipe beside the figure, or one after the answers
-   show moves the page as it would anywhere on it. */
-@media (max-width: 900px) and (height > 480px) and (pointer: coarse) {
-  .typed:not(.done) {
-    overscroll-behavior: contain;
-  }
-}
-
-/* A phone upright but short (an iPhone SE with Safari's bars shown): the
-   figure drops its caption and tightens its top row, so the chat shows the
-   guess's question and two of its rows. */
-@media (max-width: 900px) and (height > 480px) and (max-height: 620px) {
-  .stage {
-    padding-block: 6px 8px;
-  }
-
-  .figTop {
-    gap: 10px;
-    padding-block: 12px 10px;
-  }
-
-  .ring {
-    width: 32px;
-    height: 32px;
-  }
-
-  .big b {
-    font-size: 34px;
-  }
-
-  /* "88% full" at this size (99 px). */
-  .big {
-    min-width: 6.8em;
-  }
-
-  .who {
-    font-size: 11px;
-    line-height: 15px;
-  }
-
-  .figBody {
-    margin-top: 24px;
-    height: clamp(150px, calc(100svh - 368px), 240px);
-  }
-
-  .figFoot {
-    padding-block: 8px 10px;
+/* A short screen (a laptop's short window, or an iPhone SE with Safari's
+   bars shown): the card drops its caption and tightens once more, so the
+   steps under or beside it keep room to be read. */
+@media (max-height: 620px) {
+  .story {
+    --head-pad: 8px;
+    --row-pad: 3px;
+    --tray-h: 72px;
+    --foot-top: 6px;
+    --foot-end: 8px;
   }
 
   .figFoot > span {
     display: none;
   }
+
+  .fix {
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  .suggest {
+    gap: 2px;
+  }
+
+  .use {
+    height: 20px;
+  }
+
+  .rest {
+    line-height: 16px;
+  }
 }
 
-/* Under reduced motion the rows are simply there. */
+@media (max-width: 900px) and (max-height: 620px) {
+  .stage {
+    padding-block: 6px 0;
+  }
+}
+
+/* Short desktop windows keep the animated story but need less scroll runway. */
+@media (height > 620px) and (max-height: 760px) {
+  .step { min-height: 32svh; }
+  .stepper { padding-bottom: 18svh; }
+}
+@media (max-width: 900px) and (height > 620px) and (max-height: 760px) {
+  .step { min-height: 30svh; padding-top: 3svh; }
+  .stepper { padding-bottom: 0; }
+}
+
+/* With reduced motion every part is simply in place: nothing waits or
+   draws. */
 @media (prefers-reduced-motion: reduce) {
-  .tx .isNew {
+  .play .row:not(.gone),
+  .play .panel.on,
+  .swap,
+  .changed,
+  .wirePath,
+  .wireEnd {
     animation: none;
   }
+
+  .bar i,
+  .tok,
+  .drew .rowBox::before,
+  .reading.on,
+  .play .reading.on,
+  .row.out,
+  .roomy .parts,
+  .roomy .tray,
+  .cache.on,
+  .answer.on,
+  .folds .check.on,
+  .dots i {
+    transition-delay: 0ms;
+  }
+
+  .panel,
+  .panel.on,
+  .suggest,
+  .suggest.on,
+  .say,
+  .say.on,
+  .aside,
+  .aside.away,
+  .head,
+  .head.introAway {
+    transition: none;
+  }
+}
+
+.phoneDescription, .phoneTitle { display: none; }
+@media (max-width: 760px) {
+  .story { --phone-copy-h: 188px; }
+  .desktopDescription { display: none; }
+  .phoneDescription { display: inline; }
+  .aside { border-radius: var(--radius-panel, 16px); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .words { gap: 12px; padding: 16px; }
+  .dialRow { gap: 0; }
+  .dial { gap: 8px; }
+  .dial button { width: 44px; height: 44px; font-size: 14px; }
+  .loopDial { display: none; }
+  .sayT, .phoneTitle { display: block; font-family: var(--font-display); font-size: clamp(18px, 4.6vw, 20px); font-weight: 600; line-height: 1.25; }
+  .phoneTitle { margin-bottom: 8px; }
+  .sayS { margin-top: 8px; max-width: none; font-size: 15px; line-height: 1.5; }
+  .says { min-height: 100px; }
+  .total { gap: 6px; }
+  .sum { min-width: 0; text-align: left; }
+  .bar, .marked .bar { display: none; }
+  .figHead, .tray, .figFoot { box-shadow: none; }
+  .cache::before { display: none; }
+  @supports (corner-shape: superellipse(1.5)) { .aside, .stepNow { corner-shape: superellipse(1.5); } }
+}
+/* The compact context card. Its explanation shares the
+   sticky stage, so the controls and words crossfade in one location. */
+@media (max-width: 760px) and (height > 700px) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    top: calc(var(--nav-height) + env(safe-area-inset-top, 0px) + 28px);
+    padding: 0;
+  }
+  .fig { order: 0; }
+  .aside { order: 1; }
+  .aside.away { opacity: 1; visibility: visible; }
+  .words { display: flex; min-height: var(--phone-copy-h); }
+  .stepper, .stepper [aria-current="step"] span:last-child { visibility: hidden; }
+  .step { min-height: 32svh; }
+  .stepper button { scroll-margin-top: calc(var(--nav-height) + env(safe-area-inset-top, 0px) + 28px + var(--stage-h, 70svh) + 12px); }
+}
+/* Short phone windows keep explicit controls and ordinary page flow. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .story { display: grid; gap: 20px; overflow-anchor: auto; }
+  .lead { display: block; }
+  .stage { position: relative; top: auto; order: 0; padding: 0; background: transparent; }
+  .stage::after { display: none; }
+  .stepper { position: static; flex-direction: row; gap: 6px; padding-bottom: 4px; overflow-x: auto; }
+  .step, .step:first-child { display: block; min-height: 0; padding-top: 0; flex: none; }
+  .stepper button { grid-template-columns: auto; padding: 8px 12px; min-height: 44px; scroll-margin-top: 0; }
+  .stepper .n, .stepper [aria-current="step"] span:last-child { display: none; }
+  .stepper b { font-family: inherit; font-size: 14px; }
+  .stepNow { display: block; margin: 0 0 12px; padding: 16px; border-radius: var(--radius-panel, 16px); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 16px; line-height: 1.5; }
+  .aside { display: none; }
 }

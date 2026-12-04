@@ -1,0 +1,165 @@
+.field {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  /* Feather section boundaries without changing any point's position. */
+  -webkit-mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+  mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+
+.clusters,
+.clusters::before,
+.strays,
+.strays::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.clusters {
+  -webkit-mask-image: var(--field-shape);
+  mask-image: var(--field-shape);
+}
+
+.clusters::before {
+  content: "";
+  background: linear-gradient(90deg, var(--pattern-ink) 16%, transparent 36% 64%, var(--pattern-ink) 84%);
+  -webkit-mask: url("/patterns/pixel-clusters.svg") center top / 384px 384px repeat;
+  mask: url("/patterns/pixel-clusters.svg") center top / 384px 384px repeat;
+}
+
+.strays {
+  -webkit-mask: url("/patterns/pixel-strays.svg") center top / 512px 512px repeat;
+  mask: url("/patterns/pixel-strays.svg") center top / 512px 512px repeat;
+}
+
+.strays::before {
+  content: "";
+  background: linear-gradient(90deg, var(--pattern-ink), transparent 33% 67%, var(--pattern-ink));
+  opacity: 0.65;
+}
+
+/* The same pixel mask catches a passing light; only its inner layer moves. */
+.sweep {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url("/patterns/pixel-clusters.svg") center top / 384px 384px repeat;
+  mask: url("/patterns/pixel-clusters.svg") center top / 384px 384px repeat;
+}
+
+/* Strays already mask both their resting ink and the passing light. */
+.strays .sweep { -webkit-mask: none; mask: none; }
+
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60%;
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--ink) 25%, var(--decor-1)),
+    transparent 34% 66%,
+    color-mix(in oklab, var(--ink) 25%, var(--live-ink)));
+  -webkit-mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+  mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+  opacity: 0;
+  animation: rise-light 9s linear -1s infinite;
+  animation-play-state: paused;
+}
+
+.field[data-playing="true"] .sweep::before { animation-play-state: running; }
+
+@keyframes rise-light {
+  0% { transform: translateY(170%); opacity: 0; }
+  6%, 65% { opacity: 0.95; }
+  72%, 100% { transform: translateY(-100%); opacity: 0; }
+}
+
+/* Shape the scattered points into open perimeter fields, with holes and
+   a few outliers. Pixel size stays fixed as the section/window changes. */
+.orbit {
+  --field-shape:
+    radial-gradient(ellipse 46% 95% at -18% 55%, transparent 40%, #000 44% 68%, transparent 72%),
+    radial-gradient(ellipse 46% 95% at 118% 55%, transparent 40%, #000 44% 68%, transparent 72%);
+}
+
+.wave {
+  --field-shape:
+    radial-gradient(ellipse 110% 100% at 4% 115%, transparent 48%, #000 51% 62%, transparent 65%);
+}
+
+.aperture {
+  --field-shape:
+    radial-gradient(ellipse 78% 110% at 100% 50%, transparent 44%, #000 47% 57%, transparent 60%),
+    radial-gradient(ellipse 55% 80% at -15% 20%, #000 10%, transparent 66%);
+}
+
+.diagonal {
+  --field-shape:
+    linear-gradient(120deg, transparent 8%, #000 11% 20%, transparent 23% 77%, #000 80% 89%, transparent 92%);
+}
+
+.crossing {
+  --field-shape:
+    radial-gradient(ellipse 100% 90% at 0% 0%, transparent 44%, #000 47% 59%, transparent 62%),
+    radial-gradient(ellipse 90% 90% at 108% 108%, transparent 47%, #000 50% 61%, transparent 64%);
+}
+
+.launch {
+  --field-shape:
+    radial-gradient(ellipse 72% 100% at 50% 110%, transparent 54%, #000 57% 66%, transparent 69%);
+  opacity: 0.65;
+}
+
+.leaves { display: none; }
+
+@media (max-width: 760px) {
+  .field { inset-inline: 12px; }
+  /* A single open curve reaches inward from the right, instead of two
+     matching edge columns. Only the hero uses this composition. */
+  .orbit {
+    --field-shape: radial-gradient(ellipse 92% 72% at 110% 44%, transparent 34%, #000 40% 66%, transparent 72%);
+  }
+  .orbit .clusters::before {
+    background: linear-gradient(90deg, transparent 32%, var(--pattern-ink) 72%);
+  }
+  .orbit .strays::before {
+    background: linear-gradient(90deg, transparent 48%, var(--pattern-ink));
+    opacity: 0.45;
+  }
+  .orbit .sweep::before {
+    background: linear-gradient(90deg, transparent 32%, color-mix(in oklab, var(--ink) 25%, var(--live-ink)) 78%);
+  }
+  /* Size supporting fields from the phone's width, not a tall card stack.
+     The hero's asymmetric curve keeps its own geometry. */
+  .field:not(.orbit) {
+    inset-block: 0 auto;
+    height: clamp(360px, 125vw, 560px);
+  }
+  .field:not(.orbit) .clusters::before,
+  .field:not(.orbit) .sweep { -webkit-mask-position: left top; mask-position: left top; }
+  .field:not(.orbit) .strays { -webkit-mask-position: right top; mask-position: right top; }
+  .wave {
+    --field-shape: radial-gradient(ellipse 110% 95% at 0% 90%, transparent 42%, #000 47% 59%, transparent 64%);
+  }
+  .aperture {
+    --field-shape:
+      radial-gradient(ellipse 85% 90% at 110% 35%, transparent 44%, #000 48% 61%, transparent 67%),
+      radial-gradient(ellipse 65% 80% at -18% 80%, #000 10%, transparent 66%);
+  }
+  .field.leaves {
+    display: block;
+    inset: 0;
+    height: auto;
+    --field-shape: url("/patterns/leaf-pair.svg");
+  }
+  .leaves .clusters { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .leaves .clusters::before { background: var(--pattern-ink); }
+  .leaves .strays { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep::before { animation: none; }
+}

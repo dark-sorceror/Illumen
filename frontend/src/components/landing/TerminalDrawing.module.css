@@ -1,6 +1,6 @@
 /* The hero's second view, drawn: Claude Code in a pitch-black terminal with
    the illumen plugin. Its start-up banner, a session that summarises, the
-   seam row, the plugin's note, the prompt with its command menu and status
+   seam row, the prompt with its command menu and status
    line, and the plugin's small pane. Hero.module.css draws the window's
    frame, and page.module.css holds the --t-* and --tc-* colours. */
 
@@ -25,6 +25,8 @@
   container-type: inline-size;
   container-name: tv;
   transition: grid-template-columns var(--slow) var(--ease);
+  /* Claude Code's colour for its permission prompts (its dark theme's). */
+  --t-ask: #b1b9f9;
 }
 
 .paneOpen {
@@ -35,27 +37,124 @@
   outline-color: var(--t-ink);
 }
 
-/* the session: the transcript, the note, the menu, the prompt, the status line */
+/* Selected text, as a terminal shows it: whole cells in one solid block, each
+   cell's colours swapped. The page's script draws the cells under the text,
+   each in its text's colour (useCellSelection, which sets data-cells), so
+   the browser's own highlight steps aside and the selected letters go
+   black; before it runs, the highlight is at least inverted. The prompt's
+   field selects its own text in ink cells with black letters, unless drawn
+   cells show; when they cover the field, its letters, caret and rules go
+   black with the rest. Nothing outside the terminal changes. */
+.tv:not([data-cells]) ::selection {
+  background-color: var(--t-ink);
+  color: var(--t-bg);
+}
+
+.tv[data-cells] ::selection {
+  background-color: transparent;
+  color: var(--t-bg);
+}
+
+.tv:not([data-cells~="drawn"]) .tPrompt input::selection {
+  background-color: var(--t-ink);
+  color: var(--t-bg);
+}
+
+.tv[data-cells~="field"] .tPrompt {
+  border-color: var(--t-bg);
+}
+
+.tv[data-cells~="field"] .tPrompt input,
+.tv[data-cells~="field"] .tPrompt input::placeholder {
+  color: var(--t-bg);
+}
+
+.tv[data-cells~="field"] .tCaret {
+  background: var(--t-bg);
+}
+
+.tv[data-cells~="field"] .tCursor {
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+
+.tv[data-cells~="field"] .tCursor.idle {
+  background: transparent;
+  color: transparent;
+  box-shadow: inset 0 0 0 1px var(--t-bg);
+}
+
+/* A drawing the selection wholly covers goes black, as the letters do (its
+   own colour stays as it is, for the cells under it). */
+.tv svg[data-inverted] {
+  filter: brightness(0);
+}
+
+/* A layer of the selected cells, under the text of the box whose lines it
+   covers, so it scrolls and clips with that box (each box it sits in is a
+   stacking context, so nothing behind the text covers it). It takes no
+   room, no pointer and no selection. */
+.tSel {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tSel > i {
+  position: absolute;
+}
+
+/* With the system's colours forced, its own highlight shows instead. */
+@media (forced-colors: active) {
+  .tSel {
+    display: none;
+  }
+
+  .tv svg[data-inverted] {
+    filter: none;
+  }
+
+  .tv[data-cells] ::selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* the session: the transcript, the permission prompt while it asks (or
+   the note, on a narrow transcript), the prompt, the menu or the status line */
 .ts {
   min-width: 0;
   position: relative;
+  /* Its own stacking context: the selected cells lie under its text. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 14px 18px 12px;
-  /* The transcript's own width says where the note fits (the pane may take
-     part of the terminal's). */
-  container-type: inline-size;
-  container-name: ts;
 }
 
+/* The transcript runs down from the top and takes all the room the rest
+   leaves, so the prompt box, the status line under it and the permission
+   prompt over it sit at the bottom. The room left over is
+   under the transcript's last line until it fills its room, and then it
+   scrolls. */
 .tlog {
-  flex: 1;
+  --log-gap: 10px;
+  position: relative;
+  /* Its own stacking context: the selected cells lie under its text. */
+  isolation: isolate;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--log-gap);
   scrollbar-width: thin;
   scrollbar-color: #444 transparent;
 }
@@ -103,8 +202,17 @@
   color: var(--t-ink);
 }
 
-/* what you typed, on Claude Code's grey, the width of the terminal */
+/* what you typed, on Claude Code's grey, the width of the terminal (drawn
+   beneath the selected cells, which lie under the text) */
 .tYou {
+  position: relative;
+}
+
+.tYou::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
   background: var(--t-you);
 }
 
@@ -125,8 +233,10 @@
 .tClawd {
   display: block;
   flex: none;
-  width: 9ch;
-  height: 4.8em;
+  /* About as tall as the three text lines beside it; the icon is 24 by 15,
+     so the width follows the height and the shape is never stretched. */
+  height: 4.2em;
+  aspect-ratio: 24 / 15;
 }
 
 .tClawd svg {
@@ -135,14 +245,71 @@
   height: 100%;
 }
 
-.tBusy .tClaude {
-  display: inline-block;
-  animation: spin 1.6s linear infinite;
+/* "  ⎿  " and what follows under a tool call or a command, wrapping under
+   its text */
+.tRes {
+  padding-left: 5ch;
+  text-indent: -3ch;
+  white-space: pre-wrap;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+/* Right under the line before it: the log's gap taken back. */
+.tlog .tUnder {
+  margin-top: calc(-1 * var(--log-gap));
+}
+
+/* A tool's dot while it runs: dim, blinking. */
+.tRun {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Claude Code's spinner: its glyph steps through · ✢ ✳ ✶ ✻ ✽ and back, in
+   its orange, one column wide whichever it shows. */
+.tSpin::before {
+  content: "✻";
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
+  color: var(--claude);
+  animation: glyphs 1.2s step-end infinite;
+}
+
+@keyframes glyphs {
+  0% {
+    content: "·";
+  }
+  10% {
+    content: "✢";
+  }
+  20% {
+    content: "✳";
+  }
+  30% {
+    content: "✶";
+  }
+  40% {
+    content: "✻";
+  }
+  50% {
+    content: "✽";
+  }
+  60% {
+    content: "✻";
+  }
+  70% {
+    content: "✶";
+  }
+  80% {
+    content: "✳";
+  }
+  90% {
+    content: "✢";
   }
 }
 
@@ -167,21 +334,50 @@
   grid-template-columns: 20px minmax(0, 1fr);
 }
 
-/* Claude Code's permission prompt: a thin box in the line colour, ink text */
+/* Claude Code's permission prompt, right above the prompt box while it asks:
+   a rule in its colour, the title in that colour, what the command is for,
+   the command between dashed rules, the question, the options (the lit one
+   pointed at, in that colour) and the keys. Its text sits a column in; its
+   rules run the full width. */
 .tAsk {
-  margin: 4px 0;
-  padding: 6px 10px;
-  border: 1px solid var(--t-line);
-  border-radius: 4px;
+  border-top: 1px solid var(--t-ask);
+  padding-top: 2px;
   color: var(--t-ink);
 }
 
 .tAsk p {
+  margin: 0;
+  padding-inline: 1ch;
   white-space: pre-wrap;
 }
 
-.tAsked {
+.tAsk .tAskTitle {
+  color: var(--t-ask);
   font-weight: 600;
+}
+
+/* the command between two dashed rules, a dash to a column */
+.tAsk .tAskCmd {
+  margin: 4px 0;
+  padding-block: 4px;
+  background:
+    repeating-linear-gradient(90deg, var(--t-line-2) 0 0.55ch, transparent 0.55ch 1ch) top / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--t-line-2) 0 0.55ch, transparent 0.55ch 1ch) bottom / 100% 1px no-repeat;
+}
+
+/* the gap before the question and before the keys */
+.tAsk .tAskGap {
+  margin-top: 10px;
+}
+
+/* "❯ 1. " then the option, wrapping under its text */
+.tAsk .tAskOpt {
+  padding-left: 6ch;
+  text-indent: -5ch;
+}
+
+.tAskOpt.lit {
+  color: var(--t-ask);
 }
 
 /* the seam row: where it summarised, and what of yours is gone */
@@ -245,84 +441,23 @@
   text-decoration: underline;
 }
 
-.tBtn:disabled {
+/* done: it says so, dim, and stays a button so focus stays on it */
+.tBtn[aria-disabled="true"] {
   color: var(--t-dim);
   text-decoration: none;
   cursor: default;
 }
 
-/* the plugin's note, top right: its name and × on top, its words under */
-.tToast {
-  position: absolute;
-  z-index: 4;
-  top: 12px;
-  right: 14px;
-  width: min(300px, calc(100% - 28px));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  padding: 8px 12px;
-  border: 1px solid var(--t-line);
-  border-radius: 8px;
-  background: var(--t-bg-2);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  animation: pop var(--slow) var(--ease);
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.tToast .noteName {
-  color: var(--t-dim);
-  margin-bottom: 2px;
-}
-
-.tToast .noteWords {
-  grid-column: 1 / -1;
-}
-
-.tToast .x {
-  grid-row: 1;
-  grid-column: 2;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--t-dim);
-  font: inherit;
-  cursor: pointer;
-}
-
-.tLink {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--t-ink);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* the prompt, between two rules as Claude Code draws it: a steady block
-   cursor stands in for the caret */
+/* the prompt, between two rules as Claude Code draws it, which stay as they
+   are when it has focus: a steady block cursor stands in for the caret,
+   hollow while the field hasn't focus (as a terminal's is when its window
+   hasn't) */
 .tPrompt {
   display: flex;
   align-items: center;
   gap: 1ch;
   padding: 4px 0;
   border-block: 1px solid var(--t-line-2);
-}
-
-.tPrompt:focus-within {
-  border-color: var(--t-dim);
 }
 
 .tIn {
@@ -375,6 +510,9 @@
   font-style: normal;
   white-space: pre;
   pointer-events: none;
+  /* It shows the letter under the caret again; a selection leaves it out. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .tCursor.idle {
@@ -414,13 +552,17 @@
   color: var(--t-mode);
 }
 
+.tHint {
+  flex: none;
+}
+
 .tPlug {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* the command menu, above the prompt */
+/* the command menu, under the prompt in place of the status line */
 .tCmds {
   list-style: none;
   margin: 0;
@@ -458,6 +600,12 @@
   color: var(--claude);
 }
 
+/* a column for the lit row's ❯, before each name */
+.tCmds .ptr {
+  display: inline-block;
+  width: 2ch;
+}
+
 .tCmds .about {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -475,6 +623,7 @@
 }
 
 .tpaneIn {
+  position: relative;
   width: 340px;
   height: 100%;
   overflow-y: auto;
@@ -591,39 +740,16 @@
   }
 }
 
-/* A transcript too narrow for the box beside Claude Code's banner: the note
-   is one line under the prompt, wrapping as terminal text does, × at its end. */
-@container ts (max-width: 600px) {
-  .tToast {
-    position: static;
-    width: auto;
-    display: block;
-    padding: 0 2px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .tToast .noteName {
-    margin: 0 1ch 0 0;
-  }
-
-  .tToast .x {
-    margin-left: 1ch;
-    padding: 0 2px;
-  }
-}
-
-/* Reduced motion: the note, the pane and the spinner are simply there. */
+/* Reduced motion: the pane, the spinner and a running tool's dot
+   are simply there. */
 @media (prefers-reduced-motion: reduce) {
   .tv {
     transition: none;
   }
 
-  .tToast,
   .flash,
-  .tBusy .tClaude {
+  .tSpin::before,
+  .tRun {
     animation: none;
   }
 }

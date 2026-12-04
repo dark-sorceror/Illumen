@@ -1,70 +1,60 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef } from "react";
+import DotField from "./DotField";
+import PreviewLink from "./PreviewLink";
 import kit from "@/app/(landing)/page.module.css";
-import { estimateTokens, tokensText } from "@/lib/landing";
-import styles from "./Sections.module.css";
+import styles from "./Close.module.css";
+import { LitMark } from "./ComingSoon";
+import { ClaudeMark, Icon } from "./Icons";
+import { useInView } from "./useInView";
 
-const MAX_HEIGHT_PX = 200;
-const CIRCLE = 37.7;
-const WINDOW_TOKENS = 200000;
+const ORBIT = "M10 250a490 240 0 1 1 980 0a490 240 0 1 1 -980 0";
 
-/** The closing composer: type a first message and see about how much of the
- * context it would take. Starting the chat is coming soon. */
+/** Launch status for the product preview. */
 export default function Close() {
-  const [text, setText] = useState("");
-  const field = useRef<HTMLTextAreaElement>(null);
-  const n = estimateTokens(text);
-
-  function grow() {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT_PX)}px`;
-  }
-
+  const ref = useRef<HTMLElement>(null);
+  const lit = useInView(ref, { threshold: 0.12 });
+  const id = useId();
+  const fade = `${id}-fade`;
+  const mask = `${id}-mask`;
   return (
-    <section className={styles.close} id="start" aria-labelledby="close-title">
-      <div className={kit.wrap}>
-        <h2 className={`${kit.h2} ${styles.closeTitle}`} id="close-title">
-          Start a chat and look inside.
-        </h2>
-        <div className={styles.closeBox}>
-          <div className={styles.composer}>
-            <label className={kit.sr} htmlFor="close-field">
-              Your first message
-            </label>
-            <textarea
-              id="close-field"
-              ref={field}
-              rows={2}
-              placeholder="Ask anything. You'll pick who answers next."
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                grow();
-              }}
-            />
-            <div className={styles.cRow}>
-              <span className={styles.estimate}>
-                <svg className={`${styles.ring} ${styles.ringLg}`} viewBox="0 0 16 16" aria-hidden="true">
-                  <circle className={styles.trk} cx="8" cy="8" r="6" />
-                  <circle
-                    className={styles.arc}
-                    cx="8"
-                    cy="8"
-                    r="6"
-                    strokeDasharray={`${Math.min(CIRCLE, (n / WINDOW_TOKENS) * CIRCLE)} ${CIRCLE}`}
-                  />
-                </svg>
-                <span className={kit.num}>{n ? `≈ +${tokensText(n)} tokens` : "Context"}</span>
-              </span>
-              <span className={styles.grow} />
-              <span className={`${kit.btn} ${kit.btnSolid} ${kit.btnSm} ${kit.soon}`}>Coming soon</span>
-            </div>
+    <section ref={ref} className={styles.close} id="start" aria-labelledby="close-title" data-lit={lit} data-grid-launch>
+      <DotField shape="launch" />
+      <svg className={styles.orbit} data-orbit viewBox="0 0 1000 500" fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stopColor="white" />
+            <stop offset="0.85" stopColor="white" stopOpacity="0" />
+          </linearGradient>
+          <mask id={mask} x="0" y="0" width="1000" height="500" maskUnits="userSpaceOnUse">
+            <rect width="1000" height="500" fill={`url(#${fade})`} />
+          </mask>
+        </defs>
+        <g mask={`url(#${mask})`}>
+          <path className={styles.orbitTrack} d={ORBIT} vectorEffect="non-scaling-stroke" />
+          <path className={styles.orbitShine} d={ORBIT} pathLength="100" vectorEffect="non-scaling-stroke" />
+        </g>
+      </svg>
+      <div className={`${kit.wrap} ${styles.inner}`}>
+        <div className={styles.copy}>
+          <div className={styles.identity}>
+            <p className={styles.status} data-grid-label>In development</p>
+            <LitMark size={56} glintClassName={styles.markGlint} />
           </div>
+          <h2 className={styles.line} id="close-title" data-grid-title>Coming soon.</h2>
+          <p className={styles.lede}>Your AI&rsquo;s context, finally in your hands.</p>
+          <PreviewLink className={styles.demo} view="app" desktop="Explore the demo" compact="How it works" />
         </div>
-        <p className={styles.fine}>Free. No account. Runs on your Mac.</p>
+        <div className={styles.release}>
+          <div className={styles.platforms} aria-label="Planned releases">
+            <span><Icon name="laptop" /> The Mac app</span>
+            <span><ClaudeMark /> A Claude Code plugin</span>
+          </div>
+          <p className={styles.fine}>
+            We&rsquo;re building illumen. These previews show what&rsquo;s ahead.
+          </p>
+        </div>
       </div>
     </section>
   );

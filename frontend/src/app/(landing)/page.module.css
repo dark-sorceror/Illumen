@@ -1,28 +1,21 @@
-/* The landing page. Layout: one 1168px column. The brand: morning white and
-   slate ink (warm near-black in dark); peach only where something is
-   live or new; crimson only for what a summary dropped; faded ink for what the
-   model no longer sees. Headings and the wordmark in Sora.
-
-   Its own tokens sit on its root, beside the app's (globals.css), which it
-   reads too. The landing follows the system theme. */
+/* The landing layout and shared controls. */
 .page {
-  --e3: 0 4px 10px rgba(31, 36, 51, 0.05), 0 40px 90px -20px rgba(31, 36, 51, 0.28);
-  --s8: 72px;
-  --s9: 120px;
-  --fs-lede: 18px;
+  --nav-height: 68px;
+  /* Respond to both width and height; compact desktop windows are not phones. */
+  --s7: clamp(28px, min(4vw, 6svh), 48px);
+  --s8: clamp(48px, min(6vw, 8.5svh), 72px);
+  --s9: clamp(64px, min(10vw, 15svh), 132px);
+  /* Short windows reduce whitespace, not the headline's presence. */
+  --preview-height: clamp(360px, calc(100svh - 160px), 660px);
+  --fs-lede: clamp(15px, 1.4vw, 17px);
   --fs-h3: 18px;
-  --fs-h2: clamp(30px, 4.4vw, 46px);
-  --fs-h1: clamp(42px, 7.4vw, 80px);
-  --nav-bg: rgba(251, 248, 244, 0.86);
+  --fs-h2: clamp(26px, 3.4vw, 40px);
   --tl-r: #ff5f57;
   --tl-y: #febc2e;
   --tl-g: #28c840;
-  /* Claude Code's orange, for its ✻: the same in light and dark. */
+  /* Claude Code’s orange for its ✻. */
   --claude: #d97757;
-  --glow-1: rgba(124, 182, 255, 0.22);
-  --glow-2: rgba(255, 143, 102, 0.16);
-  --c-you: #047857;
-  /* The terminal is pitch black in both themes, as most people's are. */
+  /* The terminal keeps its own pitch-black surface. */
   --t-bg: #000000;
   --t-bg-2: #1c1c1c;
   --t-ink: #ece8e2;
@@ -57,16 +50,6 @@
   font-family: var(--font-ui);
   font-size: var(--fs-body);
   line-height: 1.55;
-}
-
-@media (prefers-color-scheme: dark) {
-  .page {
-    --e3: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 40px 100px -20px rgba(0, 0, 0, 0.7);
-    --nav-bg: rgba(18, 17, 16, 0.86);
-    --glow-1: rgba(124, 182, 255, 0.15);
-    --glow-2: rgba(255, 160, 125, 0.12);
-    color-scheme: dark;
-  }
 }
 
 /* Under the status bar of a phone, the nav's own colour. */
@@ -122,6 +105,14 @@
   white-space: nowrap;
 }
 
+/* Phones have an editorial hero; desktop windows retain the full demo. */
+.page .demoOnly { display: inline-flex; }
+.page .compactOnly { display: none; }
+@media (max-width: 760px) {
+  .page .demoOnly { display: none; }
+  .page .compactOnly { display: inline-flex; }
+}
+
 .ic {
   width: 16px;
   height: 16px;
@@ -144,13 +135,6 @@
   margin: 0 auto;
   padding-left: max(24px, env(safe-area-inset-left, 0px));
   padding-right: max(24px, env(safe-area-inset-right, 0px));
-}
-
-@media (max-width: 640px) {
-  .wrap {
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-  }
 }
 
 /* kit */
@@ -185,42 +169,15 @@
   padding: 0;
 }
 
-.btnSolid {
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 500;
-}
-
-.btnSolid:hover {
-  background: var(--ink);
-  color: var(--paper);
-  opacity: 0.86;
-}
-
 .btnLine {
   box-shadow: inset 0 0 0 1px var(--line-2);
   color: var(--ink);
-}
-
-.btnLg {
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--r-full);
-  font-size: var(--fs-body);
 }
 
 .btnSm {
   height: 26px;
   padding: 0 8px;
   font-size: var(--fs-meta);
-}
-
-/* A way into the app or the plugin before it's out: the button's shape and
-   place, saying "Coming soon", with nothing to press. */
-.soon {
-  cursor: default;
-  opacity: 0.55;
-  pointer-events: none;
 }
 
 .pill {
@@ -260,8 +217,7 @@
   cursor: pointer;
 }
 
-.chip:hover,
-.chip.hot {
+.chip:hover {
   color: var(--ink);
   background: var(--fill-2);
 }
@@ -338,23 +294,6 @@ span.btn:hover {
   background: var(--k, var(--ink-3));
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--ink-3);
-}
-
-.dotOk {
-  background: var(--ok);
-}
-
-.dotWait {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--ink-3);
-}
-
 .goneN {
   color: var(--gone-ink);
   font-weight: 500;
@@ -369,13 +308,14 @@ span.btn:hover {
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   backdrop-filter: saturate(1.4) blur(14px);
   box-shadow: 0 1px 0 var(--line);
+  transition: opacity 180ms var(--ease), visibility 0s;
 }
 
 .navIn {
   display: flex;
   align-items: center;
   gap: var(--s5);
-  height: 56px;
+  height: var(--nav-height);
 }
 
 .brand {
@@ -415,16 +355,8 @@ span.btn:hover {
   align-items: center;
 }
 
-.navAct .btn {
-  border-radius: var(--r-full);
-}
-
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .links {
-    display: none;
-  }
-
-  .navAct .plug {
     display: none;
   }
 }
@@ -440,18 +372,11 @@ span.btn:hover {
 }
 
 @media (max-width: 640px) {
-  .sec {
-    padding-block: var(--s8) 0;
-  }
+  .sec { padding-block: var(--s8) 0; }
 }
 
 .head {
   max-width: 680px;
-}
-
-.headCenter {
-  margin: 0 auto;
-  text-align: center;
 }
 
 .kicker {
@@ -464,9 +389,9 @@ span.btn:hover {
   margin-top: var(--s3);
   font-family: var(--font-display);
   font-size: var(--fs-h2);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.08;
+  line-height: 1.18;
 }
 
 .h2 .faded {
@@ -481,38 +406,83 @@ span.btn:hover {
   text-wrap: pretty;
 }
 
-/* an install line: the command and its Copy */
-.install {
-  margin-top: var(--s5);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Each section keeps its own dot composition; only the story field pins. */
+.heroIntro,
+.bandGrid,
+.bandGlow {
+  position: relative;
+  isolation: isolate;
 }
 
-.cmd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  min-width: 0;
+.heroIntro {
+  --rules-space-before: clamp(112px, 12vw, 176px);
+  --rules-space-after: clamp(64px, 6vw, 96px);
+  --rules-original-inset: clamp(32px, 5vw, 56px);
 }
 
-.cmd code {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  padding: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* The hero field sits around the rules statement. */
+.heroIntro > [data-dot-field] {
+  bottom: calc(var(--rules-space-before) - var(--rules-original-inset) + var(--rules-space-after));
 }
 
-.cmdP {
-  color: var(--ink-3);
+.bandGrid { padding-bottom: var(--s9); clip-path: inset(0); }
+
+/* Feather the section clip itself, behind the readable story content.
+   The field still pins only within the walkthrough. */
+.bandGrid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--paper), transparent 96px, transparent calc(100% - 96px), var(--paper));
+}
+
+/* The stage itself pins this field; entry and exit use native page scrolling. */
+.storyBackdrop {
+  --backdrop-height: calc(100svh - var(--nav-height) - env(safe-area-inset-top, 0px));
+  position: absolute;
+  top: var(--backdrop-top, 0px);
+  left: var(--backdrop-left, 0px);
+  width: 100vw;
+  height: var(--backdrop-height);
+  z-index: -1;
+  pointer-events: none;
+}
+.storyBackdropSurface { position: absolute; inset: 0; }
+.storyBackdropSurface > [data-dot-field] {
+  translate: 0 calc(-144px + var(--story-copy-shift, 0px));
+}
+
+@media (max-width: 760px) {
+  .page { --fs-body: 16px; --fs-ui: 14px; --fs-lede: 16px; --fs-h2: clamp(28px, 7.8vw, 36px); }
+  .sec { padding-block: 72px 0; }
+  .heroIntro > [data-dot-field] { bottom: auto; height: 100svh; }
+}
+
+.bandGlow {
+  --launch-glow-spill: clamp(96px, 10vw, 160px);
+  margin-top: clamp(32px, 4vw, 64px);
+}
+
+@media (max-width: 640px) {
+  .heroIntro { --rules-space-before: 80px; --rules-space-after: 48px; }
+  .bandGrid { padding-bottom: var(--s8); }
+}
+
+.bandGlow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(0px - var(--launch-glow-spill)) 0 0;
+  pointer-events: none;
+  /* Spill into the gap above and fade to zero at both bounds, so the
+     rectangular gradient box never becomes visible. */
+  -webkit-mask-image: linear-gradient(transparent, #000 30% 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30% 70%, transparent);
+  background:
+    radial-gradient(ellipse at 28% calc(55% + var(--launch-glow-spill) * 0.45), var(--glow-1), transparent 62%),
+    radial-gradient(ellipse at 74% calc(45% + var(--launch-glow-spill) * 0.55), var(--glow-2), transparent 62%);
 }
 
 /* footer: the brand and its links, then the name drawn large, lit from the left and fading to the right */
@@ -521,18 +491,6 @@ span.btn:hover {
   isolation: isolate;
   overflow: hidden;
   box-shadow: 0 -1px 0 var(--line);
-}
-
-.footBar::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: auto 0 0 0;
-  height: 70%;
-  background:
-    radial-gradient(40% 70% at 22% 100%, var(--glow-2), transparent 72%),
-    radial-gradient(36% 60% at 78% 100%, var(--glow-1), transparent 72%);
 }
 
 .footGrid {
@@ -561,12 +519,6 @@ span.btn:hover {
 .footBrand p {
   max-width: 36ch;
   color: var(--ink-2);
-}
-
-.footCmd {
-  width: 100%;
-  max-width: 420px;
-  margin-top: 0;
 }
 
 .footCols {
@@ -598,11 +550,6 @@ span.btn:hover {
   color: var(--ink-2);
   font-size: var(--fs-ui);
   text-decoration: none;
-}
-
-.footSoon {
-  color: var(--ink-3);
-  font-size: var(--fs-ui);
 }
 
 .footCol a:hover {
@@ -679,13 +626,14 @@ span.btn:hover {
   .footCols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* Thumb-sized rows: the same spacing, the whole row tappable. */
+  .footCol { gap: 0; }
+  .footCol a { min-height: 40px; }
 
-  .footUp {
-    margin-left: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nav { transition: none; }
   .footGiant span {
     background-position: 0 0;
   }
