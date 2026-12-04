@@ -8,7 +8,7 @@
 .integrationLayout {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: center;
+  align-items: start;
   gap: var(--s8);
 }
 
@@ -213,6 +213,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s6);
   }
+  /* A thumb-sized target, as in the closing section. */
+  .appPreview, .preview { min-height: 44px; }
   /* A labeled directory for touch screens, with no hover-only information. */
   .collage { justify-self: stretch; width: min(100%, 520px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile { --mark: 28px; aspect-ratio: auto; min-height: 76px; }

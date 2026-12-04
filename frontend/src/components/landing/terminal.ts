@@ -499,10 +499,10 @@ export function forgotSaid(restored: readonly number[] = []): string {
 }
 
 /** The seam row's words before its "2 things you typed are gone". */
-export const SEAM_TEXT = `─ Claude Code summarised the chat · ${SUMMARY} · `;
+export const SEAM_TEXT = `─ Claude Code summarized the chat · ${SUMMARY} · `;
 
 /** The note the plugin shows once the summary lands, before its link. */
-export const NOTE_TEXT = "It summarised the chat. 2 things you typed are gone · ";
+export const NOTE_TEXT = "It summarized the chat. 2 things you typed are gone · ";
 
 // ---------- the pane ----------
 

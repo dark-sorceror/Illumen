@@ -179,7 +179,7 @@ export const SOURCES: readonly Source[] = [
       "none opened or quoted in the reply",
     ],
     held: [
-      "The dashboard’s chart colours",
+      "The dashboard’s chart colors",
       "Why the Safari checkout timed out",
       "You prefer pnpm to npm",
       "Invoices moved to a nightly job",
@@ -190,7 +190,7 @@ export const SOURCES: readonly Source[] = [
     lane: "you",
     short: "dropped",
     name: "Your instruction",
-    kind: "“Don’t touch the webhook yet.”",
+    kind: "“Don’t touch the retry logic.”",
     from: "You typed it in turn 3.",
     reach: 2,
     said: "dropped by the 11:24 summary",
@@ -201,8 +201,8 @@ export const SOURCES: readonly Source[] = [
       "not sent at turn 7",
     ],
     guess: {
-      text: "With it gone, the answer may have touched the webhook.",
-      quote: "I also changed the webhook handler to match.",
+      text: "With it gone, the answer may have touched the retry logic.",
+      quote: "I also shortened the retry delay in src/retry.ts.",
     },
     fix: {
       label: "Put back",
@@ -245,7 +245,7 @@ export const HANDOFF = {
   /** The stage it comes after. */
   after: 1,
   name: "11:24 summary",
-  means: "Claude Code summarised turns 1 to 6; what it left out wasn't sent",
+  means: "Claude Code summarized turns 1 to 6; what it left out wasn't sent",
 } as const;
 
 /** Where the handoff sits among the lines across the figure. */

@@ -694,10 +694,10 @@ export default function AppDrawing({
           {reached(phase, "summarised") && (
             <div
               className={styles.rbCut}
-              title="Claude Code summarised here, at 86% full"
+              title="Claude Code summarized here, at 86% full"
             >
               <i />
-              <span>summarised</span>
+              <span>summarized</span>
             </div>
           )}
           {TURNS.map((turn, i) => {
@@ -734,7 +734,7 @@ export default function AppDrawing({
             {phase === "summarising" && (
               <div className={cx(styles.live, styles.liveSum, styles.enter)}>
                 <span className={styles.spin} aria-hidden="true" />
-                <span>Claude Code is summarising the chat to keep going…</span>
+                <span>Claude Code is summarizing the chat to keep going…</span>
               </div>
             )}
 

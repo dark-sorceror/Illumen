@@ -8,7 +8,7 @@
 .band {
   position: relative;
   isolation: isolate;
-  padding-block: var(--s8) var(--s9);
+  padding-block: var(--s9) var(--s8);
   background: transparent;
 }
 
@@ -18,6 +18,11 @@
 
 .head > .title {
   font-size: var(--fs-h2);
+}
+
+/* Each sentence starts its own line. */
+.title > span {
+  display: block;
 }
 
 .head > p {
@@ -769,7 +774,7 @@
 }
 
 @media (max-width: 760px) {
-  .band { padding-block: 72px 0; }
+  .band { padding-block: 120px 48px; }
   .cap { font-size: 12px; line-height: 1.5; }
   .who { min-height: 44px; align-items: center; }
   .end, .more { font-size: 14px; line-height: 1.5; }

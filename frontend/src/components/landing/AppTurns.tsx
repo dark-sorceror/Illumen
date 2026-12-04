@@ -228,7 +228,7 @@ export function Seam({
           onClick={onToggle}
         >
           <AppIcon name="book" small />
-          <span>Claude Code summarised the chat to keep going</span>
+          <span>Claude Code summarized the chat to keep going</span>
           <span className={cx(styles.seamFig, kit.num)}>
             {FINAL.from} → {FINAL.to}
           </span>

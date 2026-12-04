@@ -626,6 +626,9 @@ span.btn:hover {
   .footCols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* Thumb-sized rows: the same spacing, the whole row tappable. */
+  .footCol { gap: 0; }
+  .footCol a { min-height: 40px; }
 
 }
 

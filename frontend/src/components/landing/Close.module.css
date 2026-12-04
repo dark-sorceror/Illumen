@@ -30,7 +30,7 @@
 .platforms { display: grid; border-top: 1px solid var(--line-2); color: var(--ink-2); font-size: 14px; }
 .platforms > span { display: flex; align-items: center; gap: 12px; padding-block: 20px; border-bottom: 1px solid var(--line-2); }
 .fine { max-width: 42ch; margin-top: 24px; color: var(--ink-3); font-size: var(--fs-ui); line-height: 1.6; text-wrap: pretty; }
-.demo { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; color: var(--ink); font-size: 13px; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.demo { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; color: var(--ink); font-size: 13px; text-decoration: none; }
 .demo:hover { color: var(--live-ink); }
 .demo:focus-visible { outline: 2px solid var(--live-ink); outline-offset: 5px; }
 

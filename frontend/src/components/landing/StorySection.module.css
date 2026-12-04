@@ -65,7 +65,7 @@
    its line. */
 @media (width > 900px) {
   .head .title {
-    font-size: clamp(30px, 3.6vw, 42px);
+    font-size: min(var(--fs-h2), 3.6vw);
   }
 }
 

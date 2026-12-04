@@ -115,6 +115,12 @@
   background: var(--live);
 }
 
+/* Its count stays readable on the lit ground. */
+.fig[data-scan="rest"] .guide .taughtBy,
+.fig[data-scan="play"] .guide .taughtBy {
+  color: var(--ink-2);
+}
+
 .cardFoot {
   margin-top: var(--s4);
   padding-top: var(--s3);
@@ -513,6 +519,11 @@
     opacity: 0;
     translate: 0 6px;
   }
+}
+
+/* Beside the taller brief, what it learned stays in view while the brief is read. */
+@media (min-width: 861px) {
+  .taught { position: sticky; top: calc(var(--nav-height) + var(--s5)); }
 }
 
 /* ---- narrower ----------------------------------------------------------- */

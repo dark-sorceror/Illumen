@@ -233,8 +233,8 @@ def test_one_guess_says_it_is_a_guess_shows_its_quote_sits_lighter_and_can_be_ov
     got = run_ts(FUNNEL, """
       return { guessed: m.SOURCES.filter((s) => s.guess).map((s) => [s.id, s.guess]), overrule: m.OVERRULE };""")
     assert got["guessed"] == [["instruction", {
-        "text": "With it gone, the answer may have touched the webhook.",
-        "quote": "I also changed the webhook handler to match.",
+        "text": "With it gone, the answer may have touched the retry logic.",
+        "quote": "I also shortened the retry delay in src/retry.ts.",
     }]]
     assert re.search(HEDGES, got["guessed"][0][1]["text"], flags=re.I)
     assert got["overrule"] == {"label": "Overrule", "done": "Overruled", "next": "Set aside. The facts stay."}
