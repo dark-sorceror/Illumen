@@ -9,6 +9,8 @@ export function connectChatViewport(scroller: HTMLElement, position = new ChatSc
   let anchor: Element | null = null;
   let setTo: number | null = null;
   let layoutFrame: number | null = null;
+  let readerInput = false;
+  let scrollbarDrag = false;
   const visible = () => scroller.clientWidth > 0 && scroller.clientHeight > 0;
   const view = () => ({ top: scroller.scrollTop, height: scroller.clientHeight, full: scroller.scrollHeight });
   const geometry = () => `${scroller.clientWidth}:${scroller.clientHeight}:${scroller.scrollHeight}`;
@@ -37,7 +39,10 @@ export function connectChatViewport(scroller: HTMLElement, position = new ChatSc
     cancel: id => win.cancelAnimationFrame(id),
     settled: () => { if (visible()) remember(); },
   });
-  const end = () => glide.to(() => scroller.scrollHeight - scroller.clientHeight);
+  const end = () => {
+    readerInput = false;
+    glide.to(() => scroller.scrollHeight - scroller.clientHeight);
+  };
   const layout = () => {
     layoutFrame = null;
     if (!visible()) { glide.stop(); return; }
@@ -56,36 +61,54 @@ export function connectChatViewport(scroller: HTMLElement, position = new ChatSc
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleLayout);
   const onScroll = () => {
     if (!visible()) return;
+    // Input precedes the browser's actual scroll. Capture its resulting
+    // position before classifying any layout-driven events.
+    if (readerInput || scrollbarDrag) {
+      readerInput = false;
+      setTo = null;
+      remember();
+      return;
+    }
     // Browsers also emit scroll when content shrinks and clamps scrollTop.
     // That must not cancel end following or a running visit to the summary.
     if (geometry() !== measured) { scheduleLayout(); return; }
     if (glide.running()) return;
     const own = setTo !== null && Math.abs(scroller.scrollTop - setTo) < 1;
     setTo = null;
-    if (!own) remember();
+    if (!own) {
+      // A late browser adjustment is not a decision to stop following.
+      if (position.followingEnd) scheduleLayout();
+      else remember();
+    }
   };
   const readBack = () => {
     glide.stop(); setTo = null;
+    readerInput = true;
     position.userInput();
     remember();
   };
   const atEnd = () => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= NEAR_END;
-  const onWheel = (event: WheelEvent) => { if (event.deltaY < 0 || !atEnd()) readBack(); };
+  const onWheel = (event: WheelEvent) => { if (event.deltaY < 0 || (!position.followingEnd && !atEnd())) readBack(); };
   let touchY: number | null = null;
   const onTouchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? null; };
   const onTouch = (event: TouchEvent) => {
     const y = event.touches[0]?.clientY ?? null;
-    if ((y !== null && touchY !== null && y > touchY) || !atEnd()) readBack();
+    if ((y !== null && (touchY === null || y > touchY)) || (!position.followingEnd && !atEnd())) readBack();
     touchY = y;
   };
   const onKey = (event: KeyboardEvent) => {
     const key = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key);
     const up = ["ArrowUp", "PageUp", "Home"].includes(event.key) || (event.key === " " && event.shiftKey);
-    if (key && (up || !atEnd())) readBack();
+    if (key && (up || (!position.followingEnd && !atEnd()))) readBack();
   };
   const onPointer = (event: PointerEvent) => {
-    if (event.pointerType === "mouse" && event.clientX >= scroller.getBoundingClientRect().right - 12) readBack();
+    if (event.pointerType === "mouse" && event.clientX >= scroller.getBoundingClientRect().right - 12) {
+      scrollbarDrag = true;
+      readBack();
+    }
   };
+  const onPointerUp = () => { scrollbarDrag = false; };
+  const onMotionEnd = () => { if (geometry() !== measured) scheduleLayout(); };
   observer?.observe(scroller);
   observer?.observe(col);
   scroller.addEventListener("scroll", onScroll, { passive: true });
@@ -94,6 +117,10 @@ export function connectChatViewport(scroller: HTMLElement, position = new ChatSc
   scroller.addEventListener("touchmove", onTouch, { passive: true });
   scroller.addEventListener("keydown", onKey);
   scroller.addEventListener("pointerdown", onPointer);
+  win.addEventListener("pointerup", onPointerUp);
+  win.addEventListener("pointercancel", onPointerUp);
+  col.addEventListener("animationend", onMotionEnd);
+  col.addEventListener("transitionend", onMotionEnd);
   win.addEventListener("resize", scheduleLayout);
   return {
     toEnd() { position.toEnd(); end(); },
@@ -106,6 +133,10 @@ export function connectChatViewport(scroller: HTMLElement, position = new ChatSc
       if (layoutFrame !== null) win.cancelAnimationFrame(layoutFrame);
       observer?.disconnect();
       win.removeEventListener("resize", scheduleLayout);
+      win.removeEventListener("pointerup", onPointerUp);
+      win.removeEventListener("pointercancel", onPointerUp);
+      col.removeEventListener("animationend", onMotionEnd);
+      col.removeEventListener("transitionend", onMotionEnd);
       scroller.removeEventListener("scroll", onScroll);
       scroller.removeEventListener("wheel", onWheel);
       scroller.removeEventListener("touchstart", onTouchStart);

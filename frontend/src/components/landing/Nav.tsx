@@ -1,10 +1,9 @@
 import kit from "@/app/(landing)/page.module.css";
 import IllumenMark from "@/components/IllumenMark";
 import Wordmark from "@/components/Wordmark";
-import { ClaudeMark } from "./Icons";
+import { ComingSoonPill } from "./ComingSoon";
 
-/** The sticky top bar: the logo (to the very top), three sections, then
- * the plugin and the app, both coming soon. */
+/** The sticky top bar follows the product story, with a quiet launch status. */
 export default function Nav() {
   return (
     <header className={kit.nav}>
@@ -14,16 +13,13 @@ export default function Nav() {
           <Wordmark className={kit.brandWord} />
         </a>
         <nav className={kit.links} aria-label="Sections">
-          <a href="#forgets">How it works</a>
-          <a href="#ways-in">Ways in</a>
-          <a href="#plugin">Plugin</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#it-learns">Personalization</a>
+          <a href="#where-it-goes">Context sources</a>
+          <a href="#ways-in">Integrations</a>
         </nav>
         <div className={kit.navAct}>
-          <span className={`${kit.btn} ${kit.plug} ${kit.soon}`}>
-            <ClaudeMark />
-            Plugin coming soon
-          </span>
-          <span className={`${kit.btn} ${kit.btnSolid} ${kit.soon}`}>Coming soon</span>
+          <ComingSoonPill />
         </div>
       </div>
     </header>

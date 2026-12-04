@@ -1,0 +1,129 @@
+/* Where illumen stands, between the hero and how it works: one line in the
+   display face, smaller than the close's and centred like the hero, a
+   sentence to a line where there's room. Under it the sources it means, as
+   small mono chips, and the promise in small print. It sits on the page
+   itself, with explicit breathing room above and below. */
+.stance {
+  padding-block: var(--rules-space-before, 144px) var(--rules-space-after, 80px);
+  text-align: center;
+}
+
+.line {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+}
+
+/* The second sentence starts a line of its own. Its words stay inline
+   inside it, so where they wrap, the light crosses the lines in reading
+   order. */
+.second {
+  display: block;
+}
+
+/* The hero headline's light, once, as the line comes into view: the words
+   wait in faded ink, then a soft light with a peach front passes over them
+   and leaves them in ink. The gradient is the headline's; only a window of
+   it shows, its faded end before the light and its ink end after. */
+.lit {
+  background: linear-gradient(
+    90deg,
+    var(--ink) 0 42%,
+    var(--live-ink) 51%,
+    var(--live) 55%,
+    var(--faded) 60% 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: background-position 2.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.on .lit {
+  background-position: 0 0;
+}
+
+/* The sources, quiet: mono names in hairline pills, none of them a link. */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--s6) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+
+/* As the light passes, it picks out each source in turn, left to right,
+   and lets it go again. */
+.on .source {
+  animation: pick-out 900ms var(--ease) calc(320ms + var(--i, 0) * 120ms) 1 both;
+}
+
+@keyframes pick-out {
+  35% {
+    color: var(--live-ink);
+    background: var(--live-wash);
+    box-shadow: inset 0 0 0 1px var(--live);
+  }
+}
+
+.promise {
+  max-width: 760px;
+  margin: var(--s5) auto 0;
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
+  text-wrap: balance;
+}
+
+@media (max-width: 640px) {
+  .sources {
+    margin-top: var(--s5);
+  }
+
+  .promise {
+    margin-top: var(--s4);
+  }
+}
+
+@media (max-width: 760px) {
+  .stance {
+    position: relative;
+    isolation: isolate;
+    padding-block: max(96px, var(--rules-space-before)) max(80px, var(--rules-space-after));
+    background: linear-gradient(#000, var(--paper) 220px);
+  }
+  .content { transition: opacity 500ms var(--ease); }
+  .stance[data-reveal] .content { opacity: 0; }
+  .stance[data-reveal].on .content { opacity: 1; }
+}
+
+/* Reduced motion: the line is lit from the start, and nothing is picked out. */
+@media (prefers-reduced-motion: reduce) {
+  .content { transition: none; }
+  .lit {
+    background-position: 0 0;
+    transition: none;
+  }
+
+  .on .source {
+    animation: none;
+  }
+}

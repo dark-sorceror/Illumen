@@ -1,0 +1,824 @@
+/* Context sources continues the same surface as personalization. On it, the
+   head, then a card: on the left, each source as a lane running down
+   through the stages, with the 11:24 summary as a handoff across them; on
+   the right, a line for each source saying what happened to it, with its
+   fix. The kit (the kicker, the title, the lede, .faded, .num, .sr) is
+   page.module.css's. */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--s8) var(--s9);
+  background: transparent;
+}
+
+.head {
+  max-width: 720px;
+}
+
+.head > .title {
+  font-size: var(--fs-h2);
+}
+
+.head > p {
+  max-width: 34em;
+}
+
+/* ---- the card ------------------------------------------------------------ */
+
+.fig {
+  --dot: 10px;
+  --mark: 18px;
+
+  margin: var(--s7) 0 0;
+  padding: var(--s5) var(--s6) var(--s5);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--e1);
+}
+
+.cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--s4);
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
+.hint {
+  color: var(--ink-3);
+}
+
+/* The lanes on the left, the lines on the right. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: var(--s6);
+  margin-top: var(--s5);
+}
+
+/* ---- the lanes ----------------------------------------------------------- */
+
+/* The stages' lines run across every lane, each labelled on the left with
+   how many sources reached it. --head leaves room for the lanes' names,
+   --gap is the distance from one line to the next. */
+.lanes {
+  --labels: 96px;
+  --head: 48px;
+  --gap: 64px;
+
+  position: relative;
+  height: calc(var(--head) + 4 * var(--gap) + 40px);
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.col {
+  position: absolute;
+  top: calc(var(--head) + var(--at) * var(--gap));
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  translate: 0 -50%;
+}
+
+/* The line itself, from the labels to the far side. */
+.col::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--labels);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.count {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.stage {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* The summary: a handoff across every lane. */
+.handoff .stage {
+  max-width: calc(var(--labels) - 8px);
+  color: var(--live-ink);
+  letter-spacing: 0.04em;
+}
+
+.handoff::after {
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--decor-1) 70%, transparent), var(--live-ink));
+}
+
+.field {
+  position: absolute;
+  inset: 0 0 0 var(--labels);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* A source's lane: its name over it, its line down through the stages it
+   reached, its dots, and a word under its end. It takes a tap. */
+.lane {
+  position: relative;
+  cursor: pointer;
+  transition: opacity var(--slow) var(--ease);
+}
+
+.laneName {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--head) - 14px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink-2);
+  /* Names break between words, never inside one. */
+  overflow-wrap: normal;
+}
+
+.lane[data-peek] .laneName,
+.lane[data-open] .laneName {
+  color: var(--ink);
+}
+
+/* The line: from the first stage down to where it stopped, in its colour. */
+.track,
+.lit {
+  position: absolute;
+  top: var(--head);
+  left: 50%;
+  width: 3px;
+  height: calc(var(--to) * var(--gap));
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  border-radius: 2px;
+  background: var(--hue);
+}
+
+/* Traced, it lights up from the top, line by line. */
+.lit {
+  background: var(--ink);
+  scale: 1 0;
+  transition: scale calc(var(--to) * 110ms) linear;
+}
+
+.lane[data-open] .lit {
+  scale: 1 1;
+}
+
+/* Two copies loaded: two lines side by side. */
+.twice .track,
+.twice .lit {
+  width: 8px;
+  border-inline: 2px solid var(--hue);
+  background: transparent;
+}
+
+.twice .lit {
+  border-color: var(--ink);
+}
+
+/* From the last stage it reached to the ring where it stopped. */
+.stub {
+  position: absolute;
+  top: calc(var(--head) + var(--to) * var(--gap));
+  left: 50%;
+  height: calc((var(--end) - var(--to)) * var(--gap));
+  translate: -50% 0;
+  border-left: 1.5px dashed var(--line-2);
+}
+
+/* Put back past the summary, it carries on to the next message, in peach. */
+.carry {
+  position: absolute;
+  top: calc(var(--head) + var(--end) * var(--gap));
+  left: 50%;
+  height: var(--gap);
+  translate: -50% 0;
+  border-left: 2px dashed var(--live);
+}
+
+.carry::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.node {
+  position: absolute;
+  top: calc(var(--head) + var(--at) * var(--gap));
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 3px var(--surface);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--surface);
+  transition:
+    background var(--fast) var(--ease),
+    scale var(--fast) var(--ease);
+}
+.vectorGlyph { display: none; }
+@media (max-width: 760px) {
+  .textGlyph { display: none; }
+  .vectorGlyph { display: grid; place-items: center; }
+  .vectorGlyph svg { width: 12px; height: 12px; }
+}
+
+/* Traced, its dots light one after another, as the line reaches them. */
+.lane[data-open] .on {
+  background: var(--ink);
+  scale: 1.25;
+  transition-delay: calc(var(--s) * 110ms);
+}
+
+/* The answer used it: a tick in the page's green. */
+.used {
+  width: var(--mark);
+  height: var(--mark);
+  background: var(--ok);
+}
+
+/* Where it stopped: an empty ring. */
+.stop {
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink-3),
+    0 0 0 3px var(--surface);
+  background: var(--surface);
+}
+
+/* The summary dropped it: a cross in the crimson the page keeps for that.
+   Put back, it turns peach and carries on. */
+.gone,
+.back {
+  width: var(--mark);
+  height: var(--mark);
+  background: var(--gone);
+}
+
+.back {
+  background: var(--live);
+}
+
+/* Past where it stopped: nothing. */
+.after {
+  visibility: hidden;
+}
+
+/* The word under its end. */
+.short {
+  position: absolute;
+  top: calc(var(--head) + var(--end) * var(--gap) + 16px);
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  translate: -50% 0;
+  padding: 0 3px;
+  /* On the card's own colour, so a lane carrying on below passes behind it. */
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
+/* While one source is traced, the others step back. */
+.fig[data-tracing] .lane:not([data-open]) {
+  opacity: 0.35;
+}
+
+/* ---- the lines beside the lanes -------------------------------------- */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A source's row: its name, then its line, then its note. The whole row
+   takes a tap, so it's tinted as it's pointed at. */
+.row {
+  display: grid;
+  gap: 2px;
+  margin-inline: calc(var(--s3) * -1);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition:
+    opacity var(--slow) var(--ease),
+    background var(--fast) var(--ease);
+}
+
+.row + .row {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.row:hover,
+.row[data-peek],
+.row[data-open] {
+  background: var(--fill);
+  box-shadow: none;
+}
+
+.row:hover + .row,
+.row[data-peek] + .row,
+.row[data-open] + .row {
+  box-shadow: none;
+}
+
+.fig[data-tracing] .row:not([data-open]) {
+  opacity: 0.45;
+}
+
+/* The name: the row's button, so a keyboard reaches the trace. Its swatch
+   is its lane's colour. */
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hue);
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: var(--mark);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* What the answer did with it, or why it stopped, and its fix beside it.
+   What the fix did goes on the line under. */
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  transform-origin: 0 50%;
+}
+
+.toneUsed {
+  color: var(--ink-2);
+}
+
+/* A health check's warning, in the page's peach. */
+.toneWarn {
+  font-weight: 500;
+  color: var(--live-ink);
+}
+
+.toneStop {
+  color: var(--ink-3);
+}
+
+/* What a summary dropped is in crimson until it's put back. */
+.toneGone {
+  font-weight: 500;
+  color: var(--gone-ink);
+}
+
+.putBack {
+  color: var(--ink-2);
+}
+
+.put {
+  display: contents;
+}
+
+.end .next {
+  flex-basis: 100%;
+}
+
+/* ---- a traced row's note --------------------------------------------- */
+
+/* Where it came from and what shows how far it got. */
+.more {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+
+.more[hidden] {
+  display: none;
+}
+.desktopEvidence { display: contents; }
+.phoneEvidence { display: none; }
+
+.tag {
+  margin-right: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.held {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.held li::before {
+  content: "· ";
+  color: var(--ink-3);
+}
+
+/* The facts, each read from the transcript or the files, each tagged so. */
+.facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  vertical-align: 1px;
+}
+
+/* A model's guess sits lighter than the facts: fainter ink, a dashed edge,
+   its tag in outline. It shows the words it rests on, and can be set aside. */
+.guess {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.guessTag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  vertical-align: 1px;
+}
+
+.guess .fix {
+  border-color: var(--line-2);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* Overruled, it's struck through; the facts stay as they were. */
+.overruled .guessed,
+.overruled q {
+  text-decoration: line-through;
+}
+
+.fixRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 2px;
+}
+
+.via {
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
+/* A fix: a small pill to press, then a tick and what it did. */
+.fix {
+  padding: 1px 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r-full);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.fix:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.fix[aria-disabled="true"] {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ok);
+  cursor: default;
+}
+
+.next {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.next:empty {
+  display: none;
+}
+
+/* whose names these are */
+.band .note {
+  margin-top: var(--s5);
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+
+/* ---- the flow-in ------------------------------------------------------- */
+
+/* Waiting below the fold: lanes, dots, words and lines all undrawn. */
+.fig[data-flow="armed"] .who,
+.fig[data-flow="armed"] .node,
+.fig[data-flow="armed"] .stub,
+.fig[data-flow="armed"] .short,
+.fig[data-flow="armed"] .end {
+  opacity: 0;
+}
+
+.fig[data-flow="armed"] .track {
+  scale: 1 0;
+}
+
+/* Lane by lane, each draws down to where it stopped, each dot comes in as
+   the line reaches it, and its end and its row's line pop in with a small
+   bounce. The delays come from the script (funnel.ts). */
+.fig[data-flow="play"] .who {
+  animation: fn-in 260ms var(--ease) var(--row) both;
+}
+
+.fig[data-flow="play"] .track {
+  animation: fn-draw calc(var(--to) * var(--stage)) linear var(--row) both;
+}
+
+.fig[data-flow="play"] .node {
+  animation: fn-dot 220ms var(--ease) calc(var(--row) + var(--at) * var(--stage)) both;
+}
+
+.fig[data-flow="play"] .used,
+.fig[data-flow="play"] .stop,
+.fig[data-flow="play"] .gone {
+  animation: fn-pop var(--pop) cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--row) + var(--end) * var(--stage)) both;
+}
+
+.fig[data-flow="play"] .stub {
+  animation: fn-in 220ms var(--ease) calc(var(--row) + var(--to) * var(--stage)) both;
+}
+
+.fig[data-flow="play"] .short,
+.fig[data-flow="play"] .end {
+  animation: fn-pop var(--pop) cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--row) + var(--end) * var(--stage) + 40ms)
+    both;
+}
+
+@keyframes fn-in {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+@keyframes fn-draw {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes fn-dot {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+@keyframes fn-pop {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  60% {
+    opacity: 1;
+    scale: 1.1;
+  }
+
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* ---- narrower: the lanes over the lines ---------------------------------- */
+
+/* The lanes and the lines stack. The lanes keep their colours and lose
+   their names, which the lines beside each swatch carry. */
+@media (max-width: 760px) {
+  .fig {
+    padding: 20px 16px 12px;
+  }
+
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+
+  .lanes {
+    --labels: 76px;
+    --head: 10px;
+    --gap: 44px;
+
+    height: calc(var(--head) + 4 * var(--gap) + 18px);
+  }
+
+  .laneName,
+  .short {
+    display: none;
+  }
+
+  .count {
+    font-size: 15px;
+  }
+
+  .stage {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* A phone: the band and the card a little closer in. */
+@media (max-width: 640px) {
+  .band {
+    padding-block: var(--s8);
+  }
+
+  .fig {
+    margin-top: var(--s6);
+    border-radius: var(--r-lg);
+  }
+
+  .row {
+    margin-inline: calc(var(--s2) * -1);
+    padding: var(--s3) var(--s2);
+  }
+}
+
+@media (max-width: 760px) {
+  .band { padding-block: 72px 0; }
+  .cap { font-size: 12px; line-height: 1.5; }
+  .who { min-height: 44px; align-items: center; }
+  .end, .more { font-size: 14px; line-height: 1.5; }
+  .fix { min-height: 32px; padding: 5px 10px; font-size: 14px; }
+  .more { gap: 8px; padding: 12px 0 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .desktopEvidence { display: none; }
+  .phoneEvidence { display: block; width: 100%; min-width: 0; }
+  .phoneEvidence summary { min-height: 32px; padding-block: 6px; color: var(--ink); line-height: 20px; cursor: pointer; }
+  .evidenceContent { display: grid; gap: 12px; padding-top: 12px; }
+  .facts { gap: 8px; padding-left: 16px; list-style: disc; }
+  .fact { display: none; }
+  .guess { gap: 8px; padding: 0 0 0 12px; border: 0; border-left: 2px solid var(--line-2); border-radius: 0; background: transparent; font-size: 14px; }
+  .guessTag { padding: 0; box-shadow: none; font-size: 12px; }
+  .fig[data-tracing] .row:not([data-open]) { opacity: 1; }
+  .band .note { display: none; }
+}
+
+/* With less motion, the lanes are simply there, and nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .fig[data-flow="armed"] .who,
+  .fig[data-flow="armed"] .node,
+  .fig[data-flow="armed"] .stub,
+  .fig[data-flow="armed"] .short,
+  .fig[data-flow="armed"] .end {
+    opacity: 1;
+  }
+
+  .fig[data-flow="armed"] .track {
+    scale: 1 1;
+  }
+
+  .fig[data-flow="play"] .who,
+  .fig[data-flow="play"] .track,
+  .fig[data-flow="play"] .node,
+  .fig[data-flow="play"] .used,
+  .fig[data-flow="play"] .stop,
+  .fig[data-flow="play"] .gone,
+  .fig[data-flow="play"] .stub,
+  .fig[data-flow="play"] .short,
+  .fig[data-flow="play"] .end {
+    animation: none;
+  }
+
+  .row,
+  .lane,
+  .lit,
+  .node,
+  .lane[data-open] .on,
+  .fix {
+    transition: none;
+  }
+}

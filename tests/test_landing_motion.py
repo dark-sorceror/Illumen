@@ -106,7 +106,7 @@ def test_the_figures_that_play_once_skip_straight_to_their_state():
         "Footer.tsx": "setLit(true)",
         "AppDrawing.tsx": 'setPhase("done")',
         "TerminalDrawing.tsx": "setAt(SCRIPT.length)",
-        "StorySection.tsx": "setShownPct(to)",
+        "StorySection.tsx": "setShownTokens(to)",
     }.items():
         text = (LANDING / name).read_text()
         assert "reducedMotion()" in text and at_once in text, name

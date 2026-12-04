@@ -1,0 +1,98 @@
+/* The landing page’s dot and square-detail treatment. */
+.grid {
+  --pattern-ink: color-mix(in oklab, var(--ink) 34%, transparent);
+}
+
+.grid main {
+  position: relative;
+  isolation: isolate;
+}
+
+.grid [data-grid-label] {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-transform: uppercase;
+}
+
+.grid [data-grid-label]::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  flex: none;
+  background: var(--live-ink);
+  box-shadow: 4px 4px 0 color-mix(in oklab, var(--live-ink) 25%, transparent);
+}
+
+.grid [data-grid-panel] {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.grid [data-grid-panel] :is(button, input) {
+  border-radius: 3px;
+}
+
+/* A keypad whose tiles share their rules. */
+.grid [data-grid-keypad] {
+  gap: 0;
+}
+
+/* Each shared edge belongs to one cell, including the centered final key. */
+.grid [data-grid-keypad] > li {
+  border: solid var(--line-2);
+  border-width: 1px 0 0 1px;
+}
+.grid [data-grid-keypad] > li:nth-child(3n) { border-right-width: 1px; }
+.grid [data-grid-keypad] > li:nth-child(n+4):nth-child(-n+6) { border-bottom-width: 1px; }
+.grid [data-grid-keypad] > li:last-child { border-width: 0 1px 1px; }
+
+.grid [data-grid-cell] {
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.grid [data-grid-cell]:is(:hover, :focus-visible) {
+  background: var(--surface);
+}
+
+.grid [data-grid-cell]:focus-visible {
+  outline: 2px solid var(--live-ink);
+  outline-offset: -3px;
+}
+
+@media (max-width: 760px) {
+  .grid { --radius-panel: 16px; --radius-inset: 8px; --radius-control: 8px; }
+  .grid [data-grid-panel] { border-radius: var(--radius-panel); }
+  .grid [data-grid-panel] :is(button, input) { border-radius: var(--radius-control); }
+  .grid [data-grid-cell]:focus-visible { outline: none; }
+  .grid [data-grid-keypad] {
+    gap: 8px;
+    background: transparent;
+  }
+  .grid [data-grid-keypad] > li:nth-child(n) { border: 1px solid var(--line-2); }
+  .grid [data-grid-keypad] > li { border-radius: 12px; overflow: hidden; }
+  @supports (corner-shape: superellipse(1.5)) {
+    .grid [data-grid-panel], .grid [data-grid-keypad] > li { corner-shape: superellipse(1.5); }
+  }
+}
+
+.grid header nav a {
+  border-radius: 2px;
+}
+
+/* The same type and section markers carry through to the launch and footer. */
+.grid [data-grid-title],
+.grid [data-grid-statement] {
+  font-family: var(--font-ui);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+}
+
+.grid [data-footer-base] { font-family: var(--font-mono); font-size: 11px; }

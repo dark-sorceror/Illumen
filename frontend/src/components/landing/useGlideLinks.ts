@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { glideY, inPageId } from "./glide";
+import { demoGlideY, glideY, inPageId } from "./glide";
 import { reducedMotion } from "./motion";
 
 /** In-page links glide to their section and stop just under the sticky nav
@@ -17,34 +17,59 @@ export function useGlideLinks(navSelector: string, onShow: (view: "app" | "plugi
   });
 
   useEffect(() => {
+    let pending: number | null = null;
     function onClick(e: MouseEvent) {
       const a = (e.target as Element | null)?.closest?.('a[href^="#"]');
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const id = inPageId(a.getAttribute("href"));
       if (id === null) return;
-      const target = id === "top" ? null : document.getElementById(id);
+      let target = id === "top" ? null : document.getElementById(id);
+      if (id !== "top" && !target) return;
+      let preview = id === "win";
+      // A desktop link activated after resizing still has a useful destination.
+      if (preview && target?.getClientRects().length === 0) {
+        target = document.getElementById("how-it-works");
+        preview = false;
+      }
+      if (preview) target = target?.closest<HTMLElement>("[data-demo-area]") ?? target;
       if (id !== "top" && !target) return;
       e.preventDefault();
       const view = (a as HTMLElement).dataset.show;
-      if (view === "app" || view === "plugin") show.current(view);
+      if (preview && (view === "app" || view === "plugin")) show.current(view);
 
-      const nav = document.querySelector(navSelector);
-      const scroller = nav?.closest("[data-scroller]") ?? null;
-      const navHeight = nav?.getBoundingClientRect().height ?? 0;
-      const behavior: ScrollBehavior = reducedMotion() ? "auto" : "smooth";
-      if (scroller) {
-        const top = target ? target.getBoundingClientRect().top - scroller.getBoundingClientRect().top : null;
-        scroller.scrollTo({ top: glideY(top, scroller.scrollTop, navHeight), behavior });
-      } else {
-        window.scrollTo({ top: glideY(target ? target.getBoundingClientRect().top : null, window.scrollY, navHeight), behavior });
-      }
-      const land = (target ? target.querySelector<HTMLElement>("h2, h1") || target : document.getElementById("hero-title")) as HTMLElement | null;
-      if (land) {
-        land.setAttribute("tabindex", "-1");
-        land.focus({ preventScroll: true });
-      }
+      if (pending !== null) window.cancelAnimationFrame(pending);
+      const scroll = () => {
+        pending = null;
+        const nav = document.querySelector(navSelector);
+        const scroller = nav?.closest("[data-scroller]") ?? null;
+        const navHeight = nav?.getBoundingClientRect().height ?? 0;
+        const behavior: ScrollBehavior = reducedMotion() ? "auto" : "smooth";
+        const phone = window.matchMedia("(max-width: 760px)").matches;
+        // Sections include generous top padding. Land on their content on
+        // phones, keeping the heading directly below the navigation.
+        const content = !preview && phone ? target?.querySelector<HTMLElement>("[data-grid-label]") ?? target : target;
+        const rect = content?.getBoundingClientRect();
+        const top = rect ? rect.top - (scroller?.getBoundingClientRect().top ?? 0) : null;
+        const scrollY = scroller?.scrollTop ?? window.scrollY;
+        const destination = preview && rect && top !== null
+          ? demoGlideY(top, scrollY, navHeight, scroller?.clientHeight ?? window.innerHeight, rect.height)
+          : glideY(top, scrollY, navHeight, phone ? 20 : 12);
+        if (scroller) scroller.scrollTo({ top: destination, behavior });
+        else window.scrollTo({ top: destination, behavior });
+        const land = (target ? target.querySelector<HTMLElement>("h2, h1") || target : document.getElementById("hero-title")) as HTMLElement | null;
+        if (land) {
+          land.setAttribute("tabindex", "-1");
+          land.focus({ preventScroll: true });
+        }
+      };
+      // Wait for an app/terminal switch to commit before centering its content.
+      if (preview) pending = window.requestAnimationFrame(scroll);
+      else scroll();
     }
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    return () => {
+      if (pending !== null) window.cancelAnimationFrame(pending);
+      document.removeEventListener("click", onClick);
+    };
   }, [navSelector]);
 }

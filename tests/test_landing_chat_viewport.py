@@ -35,7 +35,7 @@ const make = (reduced=false) => {
   };
   const blocks=[{at:0,height:500},{at:520,height:680}];
   const messages=blocks.map(block=>({isConnected:true,getBoundingClientRect:()=>({top:100+block.at-top,height:block.height})}));
-  scroller.firstElementChild={children:messages};
+  scroller.firstElementChild={...events(),children:messages};
   const viewport=m.connectChatViewport(scroller);
   const flush=()=>{if(pendingScroll){pendingScroll=false;scroller.emit('scroll')}};
   const step=()=>{flush();time+=16;const current=[...frames.values()];frames.clear();for(const fn of current)fn(time);flush()};
@@ -126,3 +126,74 @@ def test_hidden_preview_disposal_and_reduced_motion_leave_no_active_callbacks():
     assert 0 < got["hidden"] < 900
     assert got["shown"] == got["still"] == 1700
     assert got["reduced"] == 1580 and got["frames"] == 0
+
+
+@needs_node
+def test_late_layout_scroll_does_not_disable_following_the_next_message():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.drain();
+      // A browser adjustment can arrive after the layout has been observed.
+      c.scroller.scrollTop=840;c.flush();c.drain();const corrected=c.top;
+      c.resize(1800);c.drain();return {corrected,nextMessage:c.top};
+    """)
+    assert got == {"corrected":900,"nextMessage":1500}
+
+
+@needs_node
+def test_reading_up_during_growth_still_cancels_following_before_observer_delivery():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.drain();
+      c.scroller.emit('wheel',{deltaY:-100});
+      c.scroller.scrollHeight=1800;c.scroller.scrollTop=600;c.flush();
+      c.notify();c.drain();const reading=c.top;
+      c.resize(2200);c.drain();return {reading,later:c.top};
+    """)
+    assert got == {"reading":600,"later":600}
+
+
+@needs_node
+def test_downward_wheel_during_auto_follow_does_not_disable_it():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.step();
+      c.scroller.emit('wheel',{deltaY:60});
+      c.scroller.scrollTop=c.top+60;c.flush();c.drain();
+      c.resize(1700);c.drain();return c.top;
+    """)
+    assert got == 1400
+
+
+@needs_node
+def test_scrollbar_drag_can_leave_the_bottom_again_without_another_pointerdown():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.drain();
+      c.scroller.emit('pointerdown',{pointerType:'mouse',clientX:599});
+      c.scroller.scrollTop=600;c.flush();
+      c.scroller.scrollTop=900;c.flush();
+      c.scroller.scrollTop=650;c.flush();c.drain();const dragged=c.top;
+      c.win.emit('pointerup');c.resize(2000);c.drain();return {dragged,later:c.top};
+    """)
+    assert got == {"dragged":650,"later":650}
+
+
+@needs_node
+def test_final_animation_overflow_is_rechecked_without_a_resize_observer_notification():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.drain();
+      c.scroller.scrollHeight=1350;
+      c.scroller.firstElementChild.emit('animationend');c.drain();
+      return {top:c.top,frames:c.frames.size};
+    """)
+    assert got == {"top":1050,"frames":0}
+
+
+@needs_node
+def test_new_message_growth_moves_through_intermediate_positions_and_settles_at_the_real_end():
+    got = run_ts(MOD, DOM + """
+      const c=make();c.viewport.toEnd();c.drain();
+      c.resize(1900);c.step();c.step();const during=c.top;
+      const positions=[c.top];c.resize(2300);
+      for(let i=0;i<120;i++){c.step();positions.push(c.top)}
+      c.drain();return {during,last:c.top,monotone:positions.every((v,i)=>i===0||v>=positions[i-1]),frames:c.frames.size};
+    """)
+    assert 900 < got['during'] < 1600
+    assert got['last'] == 2000 and got['monotone'] and got['frames'] == 0

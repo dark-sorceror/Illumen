@@ -14,7 +14,8 @@ const sora = localFont({
 
 export const metadata: Metadata = {
   title: "illumen",
-  description: "See what your AI sees: how full its context is, what it forgot, and what each answer drew on.",
+  description:
+    "Everything your AI reads, as one object: what's in it, what each answer drew on, and what got dropped. Then shape it.",
 };
 
 export default function RootLayout({

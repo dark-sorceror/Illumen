@@ -12,13 +12,6 @@ export const PLUGIN_INSTALL = [
   "claude plugin install illumen@illumen",
 ] as const;
 
-/** About how many tokens `text` is, at 4 characters a token: the hero
- * composer's "≈ +N tokens" while the person types. 0 for blank text. */
-export function estimateTokens(text: string): number {
-  const chars = text.trim().length;
-  return chars === 0 ? 0 : Math.ceil(chars / 4);
-}
-
 /** A token count as the drawings print it: 640, 9.4k, 61k, 1M, 1.2M. */
 export function tokensText(n: number): string {
   const v = Math.max(0, Math.round(n));
