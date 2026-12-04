@@ -83,15 +83,19 @@ def test_no_state_waits_on_a_delay_under_reduced_motion():
 
 
 # Files that time things for other reasons than motion: the Copied label,
-# the in-view watch, and the toast, whose timer hides a message.
-NOT_MOTION = {"CopyButton.tsx", "useInView.ts", "Toast.tsx"}
+# the in-view watch, the toast, whose timer hides a message, and the
+# terminal's selection, drawn a frame after it changes, and the functional
+# 1.5-second send delay (which also applies with reduced motion).
+# pageScroll coalesces layout reads; it does not animate a figure.
+NOT_MOTION = {"CopyButton.tsx", "useInView.ts", "Toast.tsx", "useCellSelection.ts", "useAutoBriefSend.ts", "pageScroll.ts"}
 
 
 def test_every_figure_that_moves_on_its_own_asks_about_reduced_motion_first():
     timed = re.compile(r"\bsetTimeout\(|\brequestAnimationFrame\(|\.animate\(|startViewTransition")
     left = [p.name for p in sorted(LANDING.glob("*.ts*"))
             if p.name not in NOT_MOTION and timed.search(p.read_text())
-            and "reducedMotion()" not in p.read_text()]
+            and "reducedMotion()" not in p.read_text()
+            and 'matchMedia("(prefers-reduced-motion: reduce)")' not in p.read_text()]
     assert left == []
 
 

@@ -1,0 +1,78 @@
+/* A compact shelf attached to the input. Reviewing sources adds no height. */
+.suggestion {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 0 8px -1px;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: var(--paper-2);
+}
+.mark { display: inline-flex; flex: none; color: var(--live-ink); }
+.summary { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; padding: 0; border: 0; background: transparent; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; }
+.summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary small { flex: none; font-size: 9px; color: var(--ink-3); }
+.summary > svg { flex: none; width: 12px; height: 12px; color: var(--ink-3); }
+.summary:focus-visible { outline: 2px solid var(--live-ink); outline-offset: 3px; }
+.actions { display: flex; align-items: center; gap: 3px; flex: none; }
+.actions button, .sources button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  height: 24px; padding: 0 5px; border: 0; border-radius: 5px;
+  background: transparent; color: var(--ink-3); font: inherit; font-size: 10px; white-space: nowrap; cursor: pointer;
+}
+.actions button:hover, .sources button:hover { background: var(--fill); color: var(--ink); }
+.actions button:disabled { opacity: 0.45; cursor: default; }
+.actions .primary { color: var(--live-ink); background: var(--live-wash); }
+.actions .resume { margin-left: 2px; border-left: 1px solid var(--line-2); border-radius: 0; color: var(--ink-2); }
+.sources {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(260px, 40svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 11px;
+  box-shadow: var(--e2);
+}
+.sources header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.sources > p + p { margin-top: 6px; }
+.sources blockquote { margin: 10px 0; padding-left: 9px; border-left: 2px solid var(--line-2); }
+.sources cite { display: block; font-size: 10px; color: var(--ink-3); font-style: normal; margin-bottom: 3px; }
+.terminal {
+  --surface: var(--t-bg); --paper-2: var(--t-bg); --ink: var(--t-ink); --ink-2: var(--t-ink); --ink-3: var(--t-dim);
+  --line: var(--t-line); --line-2: var(--t-line); --live-ink: var(--tc-summary);
+  --live-wash: color-mix(in oklab, var(--tc-summary) 8%, transparent); --fill: var(--t-bg-2);
+  margin: 6px 20px 0;
+  font-family: var(--font-mono);
+}
+.terminal .strip { border-width: 1px 0; border-radius: 0; padding-inline: 0; }
+.terminal .actions button { border-radius: 0; }
+.terminal .sources { border-radius: 0; }
+@media (max-width: 520px) {
+  .suggestion { margin-inline: 4px; }
+  .terminal { margin-inline: 12px; }
+  .desktop, .summary small { display: none; }
+  .strip { gap: 4px; padding-inline: 5px; }
+  .summary { font-size: 10px; }
+  .actions { gap: 1px; }
+  .actions button { padding-inline: 4px; }
+}
