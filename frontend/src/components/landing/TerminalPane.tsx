@@ -1,4 +1,4 @@
-import { Fragment, type Ref } from "react";
+import { memo, Fragment, type Ref } from "react";
 import { tokensText } from "@/lib/landing";
 import { cx } from "./AppParts";
 import { fullBar, paneFull, PEAK, roomParts, type Session, SUMMARISED_AT } from "./terminal";
@@ -8,19 +8,26 @@ import styles from "./TerminalDrawing.module.css";
 // stood before the summary, what takes the room, and a way to what it forgot.
 // Drawn in block characters, as a terminal pane is. TerminalDrawing opens it.
 
-export default function TerminalPane({
+function TerminalPane({
   paneRef,
   s,
+  restored,
   open,
   flash,
   onForgot,
+  onPrepare,
+  briefSummary,
 }: {
   paneRef: Ref<HTMLDivElement>;
   s: Session;
+  /** The gone messages put back, by the script or by you. */
+  restored: readonly number[];
   open: boolean;
   /** Counts each time a command opened (or reopened) it: it lights a moment. */
   flash: number;
   onForgot: () => void;
+  onPrepare: () => void;
+  briefSummary?: string;
 }) {
   const full = paneFull(s);
   const [lit, rest] = fullBar(s);
@@ -73,12 +80,19 @@ export default function TerminalPane({
         {summarised && (
           <button type="button" className={styles.rowLink} onClick={onForgot}>
             <span>
-              Forgot <span className={styles.tRed}>2</span> things you typed{s.restored.length > 0 ? ` · ${s.restored.length} put back` : ""} · {SUMMARISED_AT}
+              Forgot <span className={styles.tRed}>2</span> things you typed{restored.length > 0 ? ` · ${restored.length} put back` : ""} · {SUMMARISED_AT}
             </span>
             <span aria-hidden="true">›</span>
           </button>
         )}
+        <button type="button" className={styles.rowLink} onClick={onPrepare}>
+          <span>Prepare next task{briefSummary ? ` · ${briefSummary}` : ""}</span><span aria-hidden="true">›</span>
+        </button>
+        {/* The selected cells of the pane's lines (useCellSelection draws them). */}
+        <div className={styles.tSel} aria-hidden="true" />
       </div>
     </div>
   );
 }
+
+export default memo(TerminalPane);
